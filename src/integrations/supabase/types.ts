@@ -26,6 +26,8 @@ export type Database = {
           phone: string
           preferred_window: string | null
           referrer: string | null
+          source: string
+          status: string
           user_agent: string | null
           utm_campaign: string | null
           utm_content: string | null
@@ -44,6 +46,8 @@ export type Database = {
           phone: string
           preferred_window?: string | null
           referrer?: string | null
+          source?: string
+          status?: string
           user_agent?: string | null
           utm_campaign?: string | null
           utm_content?: string | null
@@ -62,6 +66,8 @@ export type Database = {
           phone?: string
           preferred_window?: string | null
           referrer?: string | null
+          source?: string
+          status?: string
           user_agent?: string | null
           utm_campaign?: string | null
           utm_content?: string | null
