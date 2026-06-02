@@ -30,6 +30,7 @@
   --color-ring: var(--ring);
   --color-hairline: var(--hairline);
   --color-success: var(--success);
+  --color-surface-warm: var(--surface-warm);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
 }
 
@@ -65,6 +66,7 @@
   --ring: oklch(0.6 0.18 255);
 
   --success: oklch(0.65 0.18 145);
+  --surface-warm: oklch(0.975 0.008 55);
 }
 
 @layer base {

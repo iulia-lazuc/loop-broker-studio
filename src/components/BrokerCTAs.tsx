@@ -42,8 +42,7 @@ export function BrokerCTAs({
               href={waLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: "#25D366" }}
+              className="h-12 rounded-xl bg-foreground text-background flex items-center justify-center gap-2 text-sm font-medium hover:opacity-90 transition-opacity"
             >
               <MessageCircle className="h-4 w-4" />
               WhatsApp
@@ -52,7 +51,7 @@ export function BrokerCTAs({
           {telLink && (
             <a
               href={telLink}
-              className="h-12 rounded-xl bg-foreground text-background flex items-center justify-center gap-2 text-sm font-medium hover:opacity-90 transition-opacity"
+              className="h-12 rounded-xl border border-foreground/20 text-foreground flex items-center justify-center gap-2 text-sm font-medium hover:bg-secondary transition-colors"
             >
               <Phone className="h-4 w-4" />
               Call

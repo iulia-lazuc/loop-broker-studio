@@ -124,8 +124,7 @@ function ListingDetail() {
               href={stickyWaLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: "#25D366" }}
+              className="flex-1 h-12 rounded-xl bg-foreground text-background flex items-center justify-center gap-2 text-sm font-medium transition-opacity hover:opacity-90"
             >
               <MessageCircle className="h-4 w-4" />
               WhatsApp
