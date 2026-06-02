@@ -135,7 +135,7 @@ function Dashboard() {
           {data.map((l) => (
             <li key={l.id}>
               <div className="flex gap-3 p-3 rounded-xl border border-hairline hover:bg-secondary/50 transition-colors">
-                <Link to="/listings/$id/edit" params={{ id: l.id }} className="contents">
+                <Link to="/listings/$id/edit" params={{ id: l.id }} className="flex gap-3 flex-1 min-w-0">
                   <div className="h-20 w-20 rounded-lg bg-secondary overflow-hidden flex-shrink-0">
                     {l.photo_urls?.[0] ? (
                       <img src={l.photo_urls[0]} alt="" className="h-full w-full object-cover" />
@@ -145,9 +145,7 @@ function Dashboard() {
                       </div>
                     )}
                   </div>
-                </Link>
-                <div className="flex-1 min-w-0">
-                  <Link to="/listings/$id/edit" params={{ id: l.id }} className="block">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className={`inline-block h-1.5 w-1.5 rounded-full ${l.status === "active" ? "bg-success" : "bg-muted-foreground/50"}`} />
                       <span className="text-xs uppercase tracking-wider text-muted-foreground">{l.status}</span>
@@ -159,8 +157,8 @@ function Dashboard() {
                         <MapPin className="h-3 w-3 flex-shrink-0" />{l.location}
                       </p>
                     )}
-                  </Link>
-                </div>
+                  </div>
+                </Link>
                 {slug && (
                   <div className="flex items-start pt-1">
                     <ShareButton slug={slug} listingId={l.id} title={l.title} />
