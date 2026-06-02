@@ -18,6 +18,7 @@ const schema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200),
   reference_id: z.string().trim().max(100).optional().or(z.literal("")),
   price: z.string().trim().optional().or(z.literal("")),
+  currency: z.string().trim().min(1).max(8),
   location: z.string().trim().max(200).optional().or(z.literal("")),
   description: z.string().trim().max(5000).optional().or(z.literal("")),
 });
@@ -29,10 +30,12 @@ export type ExistingListing = {
   title: string;
   reference_id: string | null;
   price: number | null;
+  currency: string | null;
   location: string | null;
   description: string | null;
   photo_urls: string[];
   status: string;
+  show_contact_cta: boolean | null;
 };
 
 export function ListingForm({ existing }: { existing?: ExistingListing }) {
@@ -43,6 +46,7 @@ export function ListingForm({ existing }: { existing?: ExistingListing }) {
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [newPreviews, setNewPreviews] = useState<string[]>([]);
   const [status, setStatus] = useState<"active" | "inactive">((existing?.status as "active" | "inactive") ?? "active");
+  const [showContactCta, setShowContactCta] = useState<boolean>(existing?.show_contact_cta ?? true);
   const [saving, setSaving] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<ListingFormValues>({
@@ -51,6 +55,7 @@ export function ListingForm({ existing }: { existing?: ExistingListing }) {
       title: existing?.title ?? "",
       reference_id: existing?.reference_id ?? "",
       price: existing?.price?.toString() ?? "",
+      currency: existing?.currency ?? "EUR",
       location: existing?.location ?? "",
       description: existing?.description ?? "",
     },
@@ -94,9 +99,11 @@ export function ListingForm({ existing }: { existing?: ExistingListing }) {
         title: values.title,
         reference_id: values.reference_id || null,
         price: values.price ? Number(values.price) : null,
+        currency: values.currency || "EUR",
         location: values.location || null,
         description: values.description || null,
         status,
+        show_contact_cta: showContactCta,
       };
 
       let listingId = existing?.id;
