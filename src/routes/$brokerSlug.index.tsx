@@ -5,7 +5,7 @@ import { formatEUR } from "@/lib/image-utils";
 import { isReservedSlug } from "@/lib/slug";
 import { ImageIcon, MapPin } from "lucide-react";
 
-export const Route = createFileRoute("/$brokerSlug")({
+export const Route = createFileRoute("/$brokerSlug/")({
   component: BrokerLanding,
   notFoundComponent: BrokerNotFound,
   errorComponent: ({ error }) => (
