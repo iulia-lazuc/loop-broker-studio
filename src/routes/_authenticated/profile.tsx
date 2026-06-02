@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Loader2, Upload } from "lucide-react";
 
@@ -47,6 +48,9 @@ function ProfilePage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [enableWhatsapp, setEnableWhatsapp] = useState(true);
+  const [enableCall, setEnableCall] = useState(true);
+  const [enableAppointment, setEnableAppointment] = useState(true);
 
   const { register, handleSubmit, reset, watch, setValue } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -83,6 +87,9 @@ function ProfilePage() {
         });
         setLogoUrl(data.logo_url ?? null);
         setAvatarUrl(data.avatar_url ?? null);
+        setEnableWhatsapp(data.enable_whatsapp ?? true);
+        setEnableCall(data.enable_call ?? true);
+        setEnableAppointment(data.enable_appointment ?? true);
       }
       setLoading(false);
     })();
@@ -158,6 +165,9 @@ function ProfilePage() {
         tiktok_url: values.tiktok_url || null,
         linkedin_url: values.linkedin_url || null,
         website_url: values.website_url || null,
+        enable_whatsapp: enableWhatsapp,
+        enable_call: enableCall,
+        enable_appointment: enableAppointment,
       });
       if (error) throw error;
       toast.success("Profile saved");
@@ -278,6 +288,32 @@ function ProfilePage() {
           </div>
         </div>
 
+        <div className="pt-2">
+          <h2 className="text-sm font-medium mb-1">Contact methods</h2>
+          <p className="text-xs text-muted-foreground mb-3">Which contact options appear on your public landing page.</p>
+          <div className="divide-y divide-hairline border-t border-b border-hairline">
+            <ToggleRow
+              label="WhatsApp"
+              hint="Opens a WhatsApp chat with you."
+              checked={enableWhatsapp}
+              onChange={setEnableWhatsapp}
+            />
+            <ToggleRow
+              label="Call"
+              hint="One-tap dial to your phone number."
+              checked={enableCall}
+              onChange={setEnableCall}
+            />
+            <ToggleRow
+              label="Appointment (callback request)"
+              hint="Visitor leaves name, phone and a preferred time window — you call back."
+              checked={enableAppointment}
+              onChange={setEnableAppointment}
+            />
+          </div>
+        </div>
+
+
         <div className="space-y-2 pt-2">
           <Label>Public URL</Label>
           <div className="flex items-center gap-2">
@@ -313,3 +349,16 @@ function ProfilePage() {
     </form>
   );
 }
+
+function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between py-3">
+      <div className="pr-4">
+        <p className="text-sm font-medium">{label}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>
+      </div>
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </div>
+  );
+}
+

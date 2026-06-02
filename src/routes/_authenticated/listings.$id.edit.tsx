@@ -28,7 +28,7 @@ function EditListing() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("listings")
-        .select("id,title,reference_id,price,location,description,photo_urls,status")
+        .select("id,title,reference_id,price,currency,location,description,photo_urls,status,show_contact_cta")
         .eq("id", id)
         .single();
       if (error) throw error;

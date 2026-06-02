@@ -83,12 +83,14 @@ export type Database = {
         Row: {
           broker_id: string
           created_at: string
+          currency: string
           description: string | null
           id: string
           location: string | null
           photo_urls: string[]
           price: number | null
           reference_id: string | null
+          show_contact_cta: boolean
           status: string
           title: string
           updated_at: string
@@ -96,12 +98,14 @@ export type Database = {
         Insert: {
           broker_id: string
           created_at?: string
+          currency?: string
           description?: string | null
           id?: string
           location?: string | null
           photo_urls?: string[]
           price?: number | null
           reference_id?: string | null
+          show_contact_cta?: boolean
           status?: string
           title: string
           updated_at?: string
@@ -109,12 +113,14 @@ export type Database = {
         Update: {
           broker_id?: string
           created_at?: string
+          currency?: string
           description?: string | null
           id?: string
           location?: string | null
           photo_urls?: string[]
           price?: number | null
           reference_id?: string | null
+          show_contact_cta?: boolean
           status?: string
           title?: string
           updated_at?: string
@@ -127,6 +133,9 @@ export type Database = {
           bio: string | null
           brand_name: string | null
           created_at: string
+          enable_appointment: boolean
+          enable_call: boolean
+          enable_whatsapp: boolean
           facebook_url: string | null
           full_name: string | null
           id: string
@@ -145,6 +154,9 @@ export type Database = {
           bio?: string | null
           brand_name?: string | null
           created_at?: string
+          enable_appointment?: boolean
+          enable_call?: boolean
+          enable_whatsapp?: boolean
           facebook_url?: string | null
           full_name?: string | null
           id: string
@@ -163,6 +175,9 @@ export type Database = {
           bio?: string | null
           brand_name?: string | null
           created_at?: string
+          enable_appointment?: boolean
+          enable_call?: boolean
+          enable_whatsapp?: boolean
           facebook_url?: string | null
           full_name?: string | null
           id?: string
