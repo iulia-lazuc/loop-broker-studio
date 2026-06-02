@@ -138,7 +138,7 @@ function BrokerLanding() {
 
         {/* CTAs */}
         <section className="border-t border-hairline pt-8">
-          <BrokerCTAs brokerId={profile.id} phone={profile.phone} />
+          <BrokerCTAs brokerSlug={profile.slug} phone={profile.phone} />
         </section>
 
         {/* Portfolio */}
