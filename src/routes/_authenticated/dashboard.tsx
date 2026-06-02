@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { formatEUR } from "@/lib/image-utils";
-import { Plus, MapPin, ImageIcon } from "lucide-react";
+import { Plus, MapPin, ImageIcon, Share2, Check } from "lucide-react";
+import { useState } from "react";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
