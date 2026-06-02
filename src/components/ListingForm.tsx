@@ -162,8 +162,11 @@ export function ListingForm({ existing }: { existing?: ExistingListing }) {
           <Field label="Reference">
             <Input {...register("reference_id")} className="h-12" placeholder="REF-001" />
           </Field>
-          <Field label="Price (€)">
-            <Input {...register("price")} type="number" inputMode="decimal" className="h-12" placeholder="250000" />
+          <Field label="Price">
+            <div className="flex gap-2">
+              <Input {...register("price")} type="number" inputMode="decimal" className="h-12 flex-1" placeholder="250000" />
+              <Input {...register("currency")} className="h-12 w-20 uppercase" maxLength={8} />
+            </div>
           </Field>
         </div>
 
@@ -203,12 +206,21 @@ export function ListingForm({ existing }: { existing?: ExistingListing }) {
           />
         </div>
 
-        <div className="flex items-center justify-between py-3 border-t border-b border-hairline">
-          <div>
-            <Label className="text-base">Active</Label>
-            <p className="text-xs text-muted-foreground mt-0.5">Visible when public pages launch</p>
+        <div className="border-t border-b border-hairline divide-y divide-hairline">
+          <div className="flex items-center justify-between py-3">
+            <div>
+              <Label className="text-base">Active</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">Visible on your public page</p>
+            </div>
+            <Switch checked={status === "active"} onCheckedChange={(v) => setStatus(v ? "active" : "inactive")} />
           </div>
-          <Switch checked={status === "active"} onCheckedChange={(v) => setStatus(v ? "active" : "inactive")} />
+          <div className="flex items-center justify-between py-3">
+            <div className="pr-4">
+              <Label className="text-base">Show contact options</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">If off, this listing shows no contact buttons.</p>
+            </div>
+            <Switch checked={showContactCta} onCheckedChange={setShowContactCta} />
+          </div>
         </div>
       </div>
 
