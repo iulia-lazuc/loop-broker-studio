@@ -21,7 +21,6 @@ type Profile = {
   id: string;
   brand_name: string | null;
   full_name: string | null;
-  logo_url: string | null;
   avatar_url: string | null;
   slug: string;
   phone: string | null;
@@ -45,7 +44,7 @@ function ListingDetail() {
     queryFn: async () => {
       if (isReservedSlug(brokerSlug)) throw notFound();
       const { data, error } = await (supabase.from("profiles" as never) as any)
-        .select("id,brand_name,full_name,logo_url,avatar_url,slug,phone")
+        .select("id,brand_name,full_name,avatar_url,slug,phone")
         .eq("slug", brokerSlug)
         .maybeSingle();
       if (error) throw error;
@@ -85,7 +84,7 @@ function ListingDetail() {
 
   const photos = listing.photo_urls?.length ? listing.photo_urls : [];
   const displayName = profile.brand_name || profile.full_name || profile.slug;
-  const headshot = profile.avatar_url || profile.logo_url;
+  const headshot = profile.avatar_url;
 
   return (
     <div className="min-h-screen bg-background pb-16">
