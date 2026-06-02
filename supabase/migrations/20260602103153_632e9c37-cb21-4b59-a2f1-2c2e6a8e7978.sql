@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.notify_broker_on_lead() FROM PUBLIC, anon, authenticated;
