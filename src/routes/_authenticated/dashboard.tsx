@@ -21,6 +21,65 @@ type Listing = {
   reference_id: string | null;
 };
 
+function useBrokerSlug(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["my-profile-slug", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("slug")
+        .eq("id", userId!)
+        .single();
+      if (error) throw error;
+      return data.slug as string;
+    },
+  });
+}
+
+function ShareButton({ slug, listingId, title }: { slug: string; listingId: string; title: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = `${window.location.origin}/${slug}/listing/${listingId}?utm_source=share`;
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const shareData = { title, text: title, url };
+    if (navigator.share && navigator.canShare?.(shareData)) {
+      try {
+        await navigator.share(shareData);
+      } catch {
+        // User cancelled or share failed — swallow silently
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Clipboard denied — ignore
+      }
+    }
+  };
+
+  const canNativeShare = typeof navigator !== "undefined" && "share" in navigator;
+
+  return (
+    <button
+      onClick={handleShare}
+      className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-secondary transition-colors"
+      aria-label={canNativeShare ? "Share listing" : "Copy link"}
+      title={canNativeShare ? "Share" : "Copy link"}
+    >
+      {copied ? (
+        <Check className="h-4 w-4 text-success" />
+      ) : (
+        <Share2 className="h-4 w-4 text-muted-foreground" />
+      )}
+    </button>
+  );
+}
+
 function Dashboard() {
   const { user } = useAuth();
   const { data, isLoading, error } = useQuery({
