@@ -13,8 +13,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
-import { Route as BrokerSlugRouteImport } from './routes/$brokerSlug'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BrokerSlugIndexRouteImport } from './routes/$brokerSlug.index'
 import { Route as ApiCreateBrokerRouteImport } from './routes/api/create-broker'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -41,14 +41,14 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BrokerSlugRoute = BrokerSlugRouteImport.update({
-  id: '/$brokerSlug',
-  path: '/$brokerSlug',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrokerSlugIndexRoute = BrokerSlugIndexRouteImport.update({
+  id: '/$brokerSlug/',
+  path: '/$brokerSlug/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCreateBrokerRoute = ApiCreateBrokerRouteImport.update({
@@ -87,26 +87,26 @@ const AuthenticatedListingsIdEditRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/$brokerSlug': typeof BrokerSlugRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/api/create-broker': typeof ApiCreateBrokerRoute
+  '/$brokerSlug/': typeof BrokerSlugIndexRoute
   '/$brokerSlug/listing/$listingId': typeof BrokerSlugListingListingIdRoute
   '/listings/new': typeof AuthenticatedListingsNewRoute
   '/listings/$id/edit': typeof AuthenticatedListingsIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/$brokerSlug': typeof BrokerSlugRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/api/create-broker': typeof ApiCreateBrokerRoute
+  '/$brokerSlug': typeof BrokerSlugIndexRoute
   '/$brokerSlug/listing/$listingId': typeof BrokerSlugListingListingIdRoute
   '/listings/new': typeof AuthenticatedListingsNewRoute
   '/listings/$id/edit': typeof AuthenticatedListingsIdEditRoute
@@ -114,7 +114,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/$brokerSlug': typeof BrokerSlugRouteWithChildren
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -122,6 +121,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/api/create-broker': typeof ApiCreateBrokerRoute
+  '/$brokerSlug/': typeof BrokerSlugIndexRoute
   '/$brokerSlug/listing/$listingId': typeof BrokerSlugListingListingIdRoute
   '/_authenticated/listings/new': typeof AuthenticatedListingsNewRoute
   '/_authenticated/listings/$id/edit': typeof AuthenticatedListingsIdEditRoute
@@ -130,33 +130,32 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/$brokerSlug'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
     | '/dashboard'
     | '/profile'
     | '/api/create-broker'
+    | '/$brokerSlug/'
     | '/$brokerSlug/listing/$listingId'
     | '/listings/new'
     | '/listings/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/$brokerSlug'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
     | '/dashboard'
     | '/profile'
     | '/api/create-broker'
+    | '/$brokerSlug'
     | '/$brokerSlug/listing/$listingId'
     | '/listings/new'
     | '/listings/$id/edit'
   id:
     | '__root__'
     | '/'
-    | '/$brokerSlug'
     | '/_authenticated'
     | '/forgot-password'
     | '/login'
@@ -164,6 +163,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/profile'
     | '/api/create-broker'
+    | '/$brokerSlug/'
     | '/$brokerSlug/listing/$listingId'
     | '/_authenticated/listings/new'
     | '/_authenticated/listings/$id/edit'
@@ -171,12 +171,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BrokerSlugRoute: typeof BrokerSlugRouteWithChildren
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiCreateBrokerRoute: typeof ApiCreateBrokerRoute
+  BrokerSlugIndexRoute: typeof BrokerSlugIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -209,18 +209,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$brokerSlug': {
-      id: '/$brokerSlug'
-      path: '/$brokerSlug'
-      fullPath: '/$brokerSlug'
-      preLoaderRoute: typeof BrokerSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$brokerSlug/': {
+      id: '/$brokerSlug/'
+      path: '/$brokerSlug'
+      fullPath: '/$brokerSlug/'
+      preLoaderRoute: typeof BrokerSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/create-broker': {
@@ -268,18 +268,6 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface BrokerSlugRouteChildren {
-  BrokerSlugListingListingIdRoute: typeof BrokerSlugListingListingIdRoute
-}
-
-const BrokerSlugRouteChildren: BrokerSlugRouteChildren = {
-  BrokerSlugListingListingIdRoute: BrokerSlugListingListingIdRoute,
-}
-
-const BrokerSlugRouteWithChildren = BrokerSlugRoute._addFileChildren(
-  BrokerSlugRouteChildren,
-)
-
 interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -300,13 +288,23 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BrokerSlugRoute: BrokerSlugRouteWithChildren,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiCreateBrokerRoute: ApiCreateBrokerRoute,
+  BrokerSlugIndexRoute: BrokerSlugIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
