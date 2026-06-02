@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Loader2, Upload } from "lucide-react";
 
@@ -47,6 +48,9 @@ function ProfilePage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [enableWhatsapp, setEnableWhatsapp] = useState(true);
+  const [enableCall, setEnableCall] = useState(true);
+  const [enableAppointment, setEnableAppointment] = useState(true);
 
   const { register, handleSubmit, reset, watch, setValue } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -83,6 +87,9 @@ function ProfilePage() {
         });
         setLogoUrl(data.logo_url ?? null);
         setAvatarUrl(data.avatar_url ?? null);
+        setEnableWhatsapp(data.enable_whatsapp ?? true);
+        setEnableCall(data.enable_call ?? true);
+        setEnableAppointment(data.enable_appointment ?? true);
       }
       setLoading(false);
     })();
@@ -158,6 +165,9 @@ function ProfilePage() {
         tiktok_url: values.tiktok_url || null,
         linkedin_url: values.linkedin_url || null,
         website_url: values.website_url || null,
+        enable_whatsapp: enableWhatsapp,
+        enable_call: enableCall,
+        enable_appointment: enableAppointment,
       });
       if (error) throw error;
       toast.success("Profile saved");
