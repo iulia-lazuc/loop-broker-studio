@@ -74,9 +74,9 @@ const AuthenticatedListingsNewRoute =
   } as any)
 const BrokerSlugListingListingIdRoute =
   BrokerSlugListingListingIdRouteImport.update({
-    id: '/listing/$listingId',
-    path: '/listing/$listingId',
-    getParentRoute: () => BrokerSlugRoute,
+    id: '/$brokerSlug/listing/$listingId',
+    path: '/$brokerSlug/listing/$listingId',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const AuthenticatedListingsIdEditRoute =
   AuthenticatedListingsIdEditRouteImport.update({
@@ -177,6 +177,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiCreateBrokerRoute: typeof ApiCreateBrokerRoute
   BrokerSlugIndexRoute: typeof BrokerSlugIndexRoute
+  BrokerSlugListingListingIdRoute: typeof BrokerSlugListingListingIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -253,10 +254,10 @@ declare module '@tanstack/react-router' {
     }
     '/$brokerSlug/listing/$listingId': {
       id: '/$brokerSlug/listing/$listingId'
-      path: '/listing/$listingId'
+      path: '/$brokerSlug/listing/$listingId'
       fullPath: '/$brokerSlug/listing/$listingId'
       preLoaderRoute: typeof BrokerSlugListingListingIdRouteImport
-      parentRoute: typeof BrokerSlugRoute
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/listings/$id/edit': {
       id: '/_authenticated/listings/$id/edit'
@@ -294,17 +295,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiCreateBrokerRoute: ApiCreateBrokerRoute,
   BrokerSlugIndexRoute: BrokerSlugIndexRoute,
+  BrokerSlugListingListingIdRoute: BrokerSlugListingListingIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

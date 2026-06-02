@@ -10,6 +10,7 @@ import { slugify, isValidSlug, isReservedSlug } from "@/lib/slug";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Loader2, Upload } from "lucide-react";
 
@@ -22,6 +23,13 @@ const schema = z.object({
   phone: z.string().trim().max(50).optional().or(z.literal("")),
   brand_name: z.string().trim().max(200).optional().or(z.literal("")),
   slug: z.string().trim().max(60).optional().or(z.literal("")),
+  bio: z.string().trim().max(1000).optional().or(z.literal("")),
+  public_email: z.string().trim().max(200).optional().or(z.literal("")),
+  instagram_url: z.string().trim().max(300).optional().or(z.literal("")),
+  facebook_url: z.string().trim().max(300).optional().or(z.literal("")),
+  tiktok_url: z.string().trim().max(300).optional().or(z.literal("")),
+  linkedin_url: z.string().trim().max(300).optional().or(z.literal("")),
+  website_url: z.string().trim().max(300).optional().or(z.literal("")),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -29,16 +37,23 @@ type FormValues = z.infer<typeof schema>;
 function ProfilePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const { register, handleSubmit, reset, watch, setValue } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { full_name: "", phone: "", brand_name: "", slug: "" },
+    defaultValues: {
+      full_name: "", phone: "", brand_name: "", slug: "", bio: "", public_email: "",
+      instagram_url: "", facebook_url: "", tiktok_url: "", linkedin_url: "", website_url: "",
+    },
   });
 
   const slugValue = watch("slug");
@@ -49,7 +64,7 @@ function ProfilePage() {
     if (!user) return;
     (async () => {
       const { data } = await (supabase.from("profiles" as never) as any)
-        .select("full_name,phone,brand_name,logo_url,slug")
+        .select("*")
         .eq("id", user.id)
         .maybeSingle();
       if (data) {
@@ -58,8 +73,16 @@ function ProfilePage() {
           phone: data.phone ?? "",
           brand_name: data.brand_name ?? "",
           slug: data.slug ?? "",
+          bio: data.bio ?? "",
+          public_email: data.public_email ?? "",
+          instagram_url: data.instagram_url ?? "",
+          facebook_url: data.facebook_url ?? "",
+          tiktok_url: data.tiktok_url ?? "",
+          linkedin_url: data.linkedin_url ?? "",
+          website_url: data.website_url ?? "",
         });
         setLogoUrl(data.logo_url ?? null);
+        setAvatarUrl(data.avatar_url ?? null);
       }
       setLoading(false);
     })();
@@ -69,11 +92,24 @@ function ProfilePage() {
     setLogoFile(f);
     setLogoPreview(f ? URL.createObjectURL(f) : null);
   };
+  const handleAvatar = (f: File | null) => {
+    setAvatarFile(f);
+    setAvatarPreview(f ? URL.createObjectURL(f) : null);
+  };
+
+  const uploadImage = async (file: File, folder: string) => {
+    const blob = await compressImage(file, 800, 0.85);
+    const path = `${user!.id}/${folder}/${crypto.randomUUID()}.jpg`;
+    const { error: upErr } = await supabase.storage.from("listing-photos").upload(path, blob, {
+      contentType: "image/jpeg", cacheControl: "3600",
+    });
+    if (upErr) throw upErr;
+    return supabase.storage.from("listing-photos").getPublicUrl(path).data.publicUrl;
+  };
 
   const onSubmit = async (values: FormValues) => {
     if (!user) return;
 
-    // Determine final slug
     let finalSlug = (values.slug || "").trim().toLowerCase();
     if (!finalSlug) {
       const base = values.brand_name || values.full_name || "";
@@ -89,7 +125,6 @@ function ProfilePage() {
         toast.error(`"${finalSlug}" is a reserved word. Please choose another.`);
         return;
       }
-      // Uniqueness check
       const { data: existing } = await (supabase.from("profiles" as never) as any)
         .select("id")
         .eq("slug", finalSlug)
@@ -104,15 +139,9 @@ function ProfilePage() {
     setSaving(true);
     try {
       let newLogoUrl = logoUrl;
-      if (logoFile) {
-        const blob = await compressImage(logoFile, 800, 0.85);
-        const path = `${user.id}/logo/${crypto.randomUUID()}.jpg`;
-        const { error: upErr } = await supabase.storage.from("listing-photos").upload(path, blob, {
-          contentType: "image/jpeg", cacheControl: "3600",
-        });
-        if (upErr) throw upErr;
-        newLogoUrl = supabase.storage.from("listing-photos").getPublicUrl(path).data.publicUrl;
-      }
+      let newAvatarUrl = avatarUrl;
+      if (logoFile) newLogoUrl = await uploadImage(logoFile, "logo");
+      if (avatarFile) newAvatarUrl = await uploadImage(avatarFile, "avatar");
 
       const { error } = await (supabase.from("profiles" as never) as any).upsert({
         id: user.id,
@@ -120,7 +149,15 @@ function ProfilePage() {
         phone: values.phone || null,
         brand_name: values.brand_name || null,
         logo_url: newLogoUrl,
+        avatar_url: newAvatarUrl,
         slug: finalSlug || null,
+        bio: values.bio || null,
+        public_email: values.public_email || null,
+        instagram_url: values.instagram_url || null,
+        facebook_url: values.facebook_url || null,
+        tiktok_url: values.tiktok_url || null,
+        linkedin_url: values.linkedin_url || null,
+        website_url: values.website_url || null,
       });
       if (error) throw error;
       toast.success("Profile saved");
@@ -140,35 +177,52 @@ function ProfilePage() {
     <form onSubmit={handleSubmit(onSubmit)} className="pb-32">
       <div className="px-5 pt-8 pb-6">
         <h1 className="text-3xl font-semibold tracking-tight">My Profile</h1>
-        <p className="text-sm text-muted-foreground mt-1">Branding and contact details.</p>
+        <p className="text-sm text-muted-foreground mt-1">Branding, contact, and your public page.</p>
       </div>
 
-      <div className="px-5 space-y-6">
+      <div className="px-5 space-y-8 mx-auto max-w-2xl">
+        {/* Avatar */}
         <div className="flex items-center gap-4">
           <div className="h-20 w-20 rounded-full bg-secondary overflow-hidden flex items-center justify-center">
-            {logoPreview || logoUrl ? (
-              <img src={logoPreview ?? logoUrl!} alt="" className="h-full w-full object-cover" />
+            {avatarPreview || avatarUrl ? (
+              <img src={avatarPreview ?? avatarUrl!} alt="" className="h-full w-full object-cover" />
             ) : (
               <Upload className="h-5 w-5 text-muted-foreground" />
             )}
           </div>
           <div>
-            <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="rounded-xl">
+            <p className="text-sm font-medium">Profile photo</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => avatarInputRef.current?.click()} className="rounded-xl mt-2">
+              {avatarUrl || avatarPreview ? "Change photo" : "Upload photo"}
+            </Button>
+            <input ref={avatarInputRef} type="file" accept="image/*" className="hidden"
+              onChange={(e) => handleAvatar(e.target.files?.[0] ?? null)} />
+          </div>
+        </div>
+
+        {/* Logo */}
+        <div className="flex items-center gap-4">
+          <div className="h-16 w-16 rounded-xl bg-secondary overflow-hidden flex items-center justify-center">
+            {logoPreview || logoUrl ? (
+              <img src={logoPreview ?? logoUrl!} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <Upload className="h-4 w-4 text-muted-foreground" />
+            )}
+          </div>
+          <div>
+            <p className="text-sm font-medium">Brand logo</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} className="rounded-xl mt-2">
               {logoUrl || logoPreview ? "Change logo" : "Upload logo"}
             </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleLogo(e.target.files?.[0] ?? null)}
-            />
+            <input ref={logoInputRef} type="file" accept="image/*" className="hidden"
+              onChange={(e) => handleLogo(e.target.files?.[0] ?? null)} />
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label>Email</Label>
+          <Label>Account email</Label>
           <Input value={user?.email ?? ""} disabled className="h-12" />
+          <p className="text-xs text-muted-foreground">Used for login. Not shown publicly.</p>
         </div>
         <div className="space-y-2">
           <Label>Full name</Label>
@@ -179,11 +233,52 @@ function ProfilePage() {
           <Input {...register("brand_name")} className="h-12" />
         </div>
         <div className="space-y-2">
-          <Label>Phone</Label>
-          <Input {...register("phone")} type="tel" className="h-12" />
+          <Label>About</Label>
+          <Textarea {...register("bio")} rows={4} placeholder="A short paragraph about who you are and what you do." />
         </div>
 
-        <div className="space-y-2">
+        <div className="pt-2">
+          <h2 className="text-sm font-medium mb-3">Public contact</h2>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Phone (international, no +)</Label>
+              <Input {...register("phone")} type="tel" placeholder="40712345678" className="h-12" />
+              <p className="text-xs text-muted-foreground">Used for WhatsApp and call buttons on your public page.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Public email</Label>
+              <Input {...register("public_email")} type="email" placeholder="hello@example.com" className="h-12" />
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-2">
+          <h2 className="text-sm font-medium mb-3">Social & web</h2>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Instagram URL</Label>
+              <Input {...register("instagram_url")} placeholder="https://instagram.com/…" className="h-12" />
+            </div>
+            <div className="space-y-2">
+              <Label>Facebook URL</Label>
+              <Input {...register("facebook_url")} placeholder="https://facebook.com/…" className="h-12" />
+            </div>
+            <div className="space-y-2">
+              <Label>TikTok URL</Label>
+              <Input {...register("tiktok_url")} placeholder="https://tiktok.com/@…" className="h-12" />
+            </div>
+            <div className="space-y-2">
+              <Label>LinkedIn URL</Label>
+              <Input {...register("linkedin_url")} placeholder="https://linkedin.com/in/…" className="h-12" />
+            </div>
+            <div className="space-y-2">
+              <Label>Website URL</Label>
+              <Input {...register("website_url")} placeholder="https://…" className="h-12" />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-2">
           <Label>Public URL</Label>
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">/</span>
