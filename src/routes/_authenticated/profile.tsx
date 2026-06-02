@@ -6,6 +6,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { compressImage } from "@/lib/image-utils";
+import { slugify, isValidSlug, isReservedSlug } from "@/lib/slug";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +21,7 @@ const schema = z.object({
   full_name: z.string().trim().max(200).optional().or(z.literal("")),
   phone: z.string().trim().max(50).optional().or(z.literal("")),
   brand_name: z.string().trim().max(200).optional().or(z.literal("")),
+  slug: z.string().trim().max(60).optional().or(z.literal("")),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -34,20 +36,29 @@ function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const { register, handleSubmit, reset } = useForm<FormValues>({
+  const { register, handleSubmit, reset, watch, setValue } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { full_name: "", phone: "", brand_name: "" },
+    defaultValues: { full_name: "", phone: "", brand_name: "", slug: "" },
   });
+
+  const slugValue = watch("slug");
+  const brandValue = watch("brand_name");
+  const nameValue = watch("full_name");
 
   useEffect(() => {
     if (!user) return;
     (async () => {
       const { data } = await (supabase.from("profiles" as never) as any)
-        .select("full_name,phone,brand_name,logo_url")
+        .select("full_name,phone,brand_name,logo_url,slug")
         .eq("id", user.id)
         .maybeSingle();
       if (data) {
-        reset({ full_name: data.full_name ?? "", phone: data.phone ?? "", brand_name: data.brand_name ?? "" });
+        reset({
+          full_name: data.full_name ?? "",
+          phone: data.phone ?? "",
+          brand_name: data.brand_name ?? "",
+          slug: data.slug ?? "",
+        });
         setLogoUrl(data.logo_url ?? null);
       }
       setLoading(false);
@@ -61,6 +72,35 @@ function ProfilePage() {
 
   const onSubmit = async (values: FormValues) => {
     if (!user) return;
+
+    // Determine final slug
+    let finalSlug = (values.slug || "").trim().toLowerCase();
+    if (!finalSlug) {
+      const base = values.brand_name || values.full_name || "";
+      finalSlug = slugify(base);
+    }
+
+    if (finalSlug) {
+      if (!isValidSlug(finalSlug)) {
+        toast.error("Slug can only contain lowercase letters, numbers, and hyphens.");
+        return;
+      }
+      if (isReservedSlug(finalSlug)) {
+        toast.error(`"${finalSlug}" is a reserved word. Please choose another.`);
+        return;
+      }
+      // Uniqueness check
+      const { data: existing } = await (supabase.from("profiles" as never) as any)
+        .select("id")
+        .eq("slug", finalSlug)
+        .neq("id", user.id)
+        .maybeSingle();
+      if (existing) {
+        toast.error("This URL is already taken. Please choose another.");
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       let newLogoUrl = logoUrl;
@@ -80,6 +120,7 @@ function ProfilePage() {
         phone: values.phone || null,
         brand_name: values.brand_name || null,
         logo_url: newLogoUrl,
+        slug: finalSlug || null,
       });
       if (error) throw error;
       toast.success("Profile saved");
@@ -92,6 +133,8 @@ function ProfilePage() {
   };
 
   if (loading) return <div className="px-5 py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+
+  const previewSlug = slugValue || slugify(brandValue || nameValue || "");
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="pb-32">
@@ -138,6 +181,30 @@ function ProfilePage() {
         <div className="space-y-2">
           <Label>Phone</Label>
           <Input {...register("phone")} type="tel" className="h-12" />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Public URL</Label>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">/</span>
+            <Input
+              {...register("slug")}
+              placeholder={slugify(brandValue || nameValue || "") || "your-name"}
+              className="h-12"
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                if (v) setValue("slug", slugify(v));
+              }}
+            />
+          </div>
+          {previewSlug && (
+            <p className="text-xs text-muted-foreground">
+              Your page: <span className="text-foreground">/{previewSlug}</span>
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Lowercase letters, numbers, and hyphens only. Leave blank to auto-generate.
+          </p>
         </div>
       </div>
 
