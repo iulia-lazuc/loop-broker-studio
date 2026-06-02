@@ -21,7 +21,6 @@ type Profile = {
   id: string;
   brand_name: string | null;
   full_name: string | null;
-  logo_url: string | null;
   avatar_url: string | null;
   slug: string;
   bio: string | null;
@@ -36,7 +35,7 @@ type Profile = {
 type Listing = { id: string; title: string; price: number | null; location: string | null; photo_urls: string[] };
 
 const PROFILE_FIELDS =
-  "id,brand_name,full_name,logo_url,avatar_url,slug,bio,phone,public_email,instagram_url,facebook_url,tiktok_url,linkedin_url,website_url";
+  "id,brand_name,full_name,avatar_url,slug,bio,phone,public_email,instagram_url,facebook_url,tiktok_url,linkedin_url,website_url";
 
 function BrokerLanding() {
   const { brokerSlug } = Route.useParams();
@@ -75,7 +74,7 @@ function BrokerLanding() {
   if (!profile) return <BrokerNotFound />;
 
   const displayName = profile.brand_name || profile.full_name || profile.slug;
-  const headshot = profile.avatar_url || profile.logo_url;
+  const headshot = profile.avatar_url;
   const tagline = profile.brand_name && profile.full_name ? profile.full_name : "Real estate";
 
   return (
