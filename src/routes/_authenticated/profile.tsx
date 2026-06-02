@@ -38,11 +38,7 @@ type FormValues = z.infer<typeof schema>;
 function ProfilePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const logoInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -85,7 +81,6 @@ function ProfilePage() {
           linkedin_url: data.linkedin_url ?? "",
           website_url: data.website_url ?? "",
         });
-        setLogoUrl(data.logo_url ?? null);
         setAvatarUrl(data.avatar_url ?? null);
         setEnableWhatsapp(data.enable_whatsapp ?? true);
         setEnableCall(data.enable_call ?? true);
@@ -95,10 +90,6 @@ function ProfilePage() {
     })();
   }, [user, reset]);
 
-  const handleLogo = (f: File | null) => {
-    setLogoFile(f);
-    setLogoPreview(f ? URL.createObjectURL(f) : null);
-  };
   const handleAvatar = (f: File | null) => {
     setAvatarFile(f);
     setAvatarPreview(f ? URL.createObjectURL(f) : null);
@@ -145,9 +136,7 @@ function ProfilePage() {
 
     setSaving(true);
     try {
-      let newLogoUrl = logoUrl;
       let newAvatarUrl = avatarUrl;
-      if (logoFile) newLogoUrl = await uploadImage(logoFile, "logo");
       if (avatarFile) newAvatarUrl = await uploadImage(avatarFile, "avatar");
 
       const { error } = await (supabase.from("profiles" as never) as any).upsert({
@@ -155,7 +144,6 @@ function ProfilePage() {
         full_name: values.full_name || null,
         phone: values.phone || null,
         brand_name: values.brand_name || null,
-        logo_url: newLogoUrl,
         avatar_url: newAvatarUrl,
         slug: finalSlug || null,
         bio: values.bio || null,
@@ -207,25 +195,6 @@ function ProfilePage() {
             </Button>
             <input ref={avatarInputRef} type="file" accept="image/*" className="hidden"
               onChange={(e) => handleAvatar(e.target.files?.[0] ?? null)} />
-          </div>
-        </div>
-
-        {/* Logo */}
-        <div className="flex items-center gap-4">
-          <div className="h-16 w-16 rounded-xl bg-secondary overflow-hidden flex items-center justify-center">
-            {logoPreview || logoUrl ? (
-              <img src={logoPreview ?? logoUrl!} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <Upload className="h-4 w-4 text-muted-foreground" />
-            )}
-          </div>
-          <div>
-            <p className="text-sm font-medium">Brand logo</p>
-            <Button type="button" variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} className="rounded-xl mt-2">
-              {logoUrl || logoPreview ? "Change logo" : "Upload logo"}
-            </Button>
-            <input ref={logoInputRef} type="file" accept="image/*" className="hidden"
-              onChange={(e) => handleLogo(e.target.files?.[0] ?? null)} />
           </div>
         </div>
 
