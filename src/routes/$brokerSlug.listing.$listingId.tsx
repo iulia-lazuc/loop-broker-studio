@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEUR } from "@/lib/image-utils";
 import { isReservedSlug } from "@/lib/slug";
-import { MapPin, ArrowLeft } from "lucide-react";
+import { phoneDisplay, phoneForWa } from "@/lib/phone";
+import { MapPin, ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { BrokerCTAs } from "@/components/BrokerCTAs";
 
@@ -24,16 +25,22 @@ type Profile = {
   avatar_url: string | null;
   slug: string;
   phone: string | null;
+  enable_whatsapp: boolean;
+  enable_call: boolean;
+  enable_appointment: boolean;
 };
+
 type Listing = {
   id: string;
   title: string;
   price: number | null;
+  currency: string;
   location: string | null;
   description: string | null;
   photo_urls: string[];
   status: string;
   broker_id: string;
+  show_contact_cta: boolean;
 };
 
 function ListingDetail() {
@@ -43,8 +50,11 @@ function ListingDetail() {
     queryKey: ["public-profile-min", brokerSlug],
     queryFn: async () => {
       if (isReservedSlug(brokerSlug)) throw notFound();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase.from("profiles" as never) as any)
-        .select("id,brand_name,full_name,avatar_url,slug,phone")
+        .select(
+          "id,brand_name,full_name,avatar_url,slug,phone,enable_whatsapp,enable_call,enable_appointment",
+        )
         .eq("slug", brokerSlug)
         .maybeSingle();
       if (error) throw error;
@@ -60,7 +70,9 @@ function ListingDetail() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("listings")
-        .select("id,title,price,location,description,photo_urls,status,broker_id")
+        .select(
+          "id,title,price,currency,location,description,photo_urls,status,broker_id,show_contact_cta",
+        )
         .eq("id", listingId)
         .eq("status", "active")
         .maybeSingle();
@@ -73,9 +85,14 @@ function ListingDetail() {
 
   if (pl || ll) {
     return (
-      <div className="min-h-screen px-5 pt-10 max-w-3xl mx-auto">
-        <div className="aspect-[4/3] rounded-xl bg-secondary animate-pulse" />
-        <div className="h-8 w-2/3 bg-secondary rounded mt-6 animate-pulse" />
+      <div className="min-h-screen max-w-3xl mx-auto animate-pulse">
+        <div className="h-14 border-b border-hairline bg-background" />
+        <div className="aspect-[4/3] sm:aspect-[16/10] bg-secondary" />
+        <div className="px-5 pt-6 space-y-3">
+          <div className="h-8 w-2/3 bg-secondary rounded-xl" />
+          <div className="h-6 w-1/3 bg-secondary rounded-lg" />
+          <div className="h-4 w-1/4 bg-secondary rounded" />
+        </div>
       </div>
     );
   }
@@ -86,22 +103,61 @@ function ListingDetail() {
   const displayName = profile.brand_name || profile.full_name || profile.slug;
   const headshot = profile.avatar_url;
 
+  // Sticky bar: respect show_contact_cta + individual toggles
+  const digits = phoneForWa(profile.phone);
+  const showCTAs = listing.show_contact_cta;
+  const stickyWaLink =
+    showCTAs && profile.enable_whatsapp && digits
+      ? `https://wa.me/${digits}?text=${encodeURIComponent(`Hi! I'm interested in: ${listing.title}`)}`
+      : null;
+  const stickyTelLink =
+    showCTAs && profile.enable_call && digits ? `tel:${phoneDisplay(profile.phone)}` : null;
+  const showStickyBar = !!(stickyWaLink || stickyTelLink);
+
   return (
-    <div className="min-h-screen bg-background pb-16">
-      <header className="border-b border-hairline">
-        <div className="mx-auto max-w-3xl px-5 py-4 flex items-center gap-3">
+    <div className={`min-h-screen bg-background ${showStickyBar ? "pb-28" : "pb-12"}`}>
+      {/* ── Sticky mobile CTA bar ── */}
+      {showStickyBar && (
+        <div className="fixed bottom-0 inset-x-0 z-40 bg-background/95 backdrop-blur-sm border-t border-hairline px-4 py-3 flex gap-2.5 safe-bottom sm:hidden">
+          {stickyWaLink && (
+            <a
+              href={stickyWaLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+              style={{ backgroundColor: "#25D366" }}
+            >
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp
+            </a>
+          )}
+          {stickyTelLink && (
+            <a
+              href={stickyTelLink}
+              className="flex-1 h-12 rounded-xl bg-foreground text-background flex items-center justify-center gap-2 text-sm font-medium hover:opacity-90 transition-opacity"
+            >
+              <Phone className="h-4 w-4" />
+              Call
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* ── Sticky header ── */}
+      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-hairline">
+        <div className="mx-auto max-w-3xl px-4 h-14 flex items-center gap-3">
           <Link
             to="/$brokerSlug"
             params={{ brokerSlug: profile.slug }}
-            className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-secondary"
-            aria-label="Back"
+            className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-secondary transition-colors flex-shrink-0"
+            aria-label="Back to broker page"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <Link
             to="/$brokerSlug"
             params={{ brokerSlug: profile.slug }}
-            className="flex items-center gap-2 min-w-0 hover:opacity-80"
+            className="flex items-center gap-2.5 min-w-0 hover:opacity-75 transition-opacity"
           >
             {headshot && (
               <div className="h-7 w-7 rounded-full bg-secondary overflow-hidden flex-shrink-0">
@@ -113,32 +169,52 @@ function ListingDetail() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl">
+      {/* ── Photo gallery ── */}
+      <div className="mx-auto max-w-3xl">
         <PhotoGallery photos={photos} alt={listing.title} />
+      </div>
 
-        <div className="px-5 pt-6 space-y-8">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{listing.title}</h1>
-            <p className="text-xl mt-2">{formatEUR(listing.price)}</p>
-            {listing.location && (
-              <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-2">
-                <MapPin className="h-4 w-4" />{listing.location}
-              </p>
-            )}
-          </div>
-
-          {listing.description && (
-            <div className="pt-8 border-t border-hairline">
-              <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/90">
-                {listing.description}
-              </p>
-            </div>
+      {/* ── Listing content ── */}
+      <main className="mx-auto max-w-3xl px-5 pt-6 space-y-8">
+        {/* Title + price + location */}
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
+            {listing.title}
+          </h1>
+          {listing.price != null && (
+            <p className="text-xl font-semibold mt-2">{formatEUR(listing.price)}</p>
           )}
-
-          <div className="pt-8 border-t border-hairline">
-            <BrokerCTAs brokerSlug={profile.slug} phone={profile.phone} listingId={listing.id} context={listing.title} />
-          </div>
+          {listing.location && (
+            <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-2">
+              <MapPin className="h-4 w-4 flex-shrink-0" />
+              {listing.location}
+            </p>
+          )}
         </div>
+
+        {/* Description */}
+        {listing.description && (
+          <div className="border-t border-hairline pt-8">
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/80">
+              {listing.description}
+            </p>
+          </div>
+        )}
+
+        {/* CTAs — only if show_contact_cta */}
+        {showCTAs && (
+          <div className="border-t border-hairline pt-8">
+            <BrokerCTAs
+              brokerSlug={profile.slug}
+              phone={profile.phone}
+              listingId={listing.id}
+              context={listing.title}
+              enableWhatsapp={profile.enable_whatsapp}
+              enableCall={profile.enable_call}
+              enableAppointment={profile.enable_appointment}
+            />
+          </div>
+        )}
       </main>
     </div>
   );

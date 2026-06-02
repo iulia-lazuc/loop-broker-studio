@@ -5,7 +5,7 @@ import { phoneForWa } from "@/lib/phone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MessageCircle, Check, Loader2 } from "lucide-react";
+import { MessageCircle, Check, Loader2, Phone } from "lucide-react";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
@@ -19,17 +19,19 @@ const schema = z.object({
   message: z.string().trim().max(2000).optional(),
 });
 
+const TIME_WINDOWS = ["Morning", "Afternoon", "Evening", "Flexible"] as const;
+
 type Props = {
   brokerSlug: string;
   brokerPhone?: string | null;
   listingId?: string | null;
-  context?: string; // listing title for WhatsApp handoff
+  context?: string;
 };
 
 export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [window_, setWindow] = useState("");
+  const [timeWindow, setTimeWindow] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -49,7 +51,7 @@ export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props)
     const parsed = schema.safeParse({
       name,
       phone,
-      preferred_window: window_ || undefined,
+      preferred_window: timeWindow || undefined,
       message: message || undefined,
     });
     if (!parsed.success) {
@@ -88,23 +90,26 @@ export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props)
 
   if (done) {
     return (
-      <div className="rounded-xl border border-hairline p-6 text-center space-y-4">
-        <div className="mx-auto h-10 w-10 rounded-full bg-foreground/5 flex items-center justify-center">
+      <div className="rounded-2xl border border-hairline bg-card p-6 text-center space-y-4">
+        <div className="mx-auto h-12 w-12 rounded-full bg-secondary flex items-center justify-center">
           <Check className="h-5 w-5" />
         </div>
         <div>
-          <p className="text-base font-medium">Thanks — your details are in.</p>
-          <p className="text-sm text-muted-foreground mt-1">You'll hear back shortly.</p>
+          <p className="font-semibold">Request received</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            You'll be contacted{timeWindow ? ` — ${timeWindow.toLowerCase()} works` : " shortly"}.
+          </p>
         </div>
         {waLink && (
           <a
             href={waLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-white text-sm font-medium hover:opacity-90 transition-opacity"
+            style={{ backgroundColor: "#25D366" }}
           >
             <MessageCircle className="h-4 w-4" />
-            Message on WhatsApp now
+            Message on WhatsApp
           </a>
         )}
       </div>
@@ -112,60 +117,84 @@ export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props)
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-hairline p-5">
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-2xl border border-hairline bg-card p-5 space-y-4"
+    >
       <div>
-        <h3 className="text-base font-semibold">Express interest</h3>
+        <h3 className="font-semibold">Request a callback</h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Leave your details and you'll be contacted.
+          Leave your details and you'll be called back.
         </p>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="lead-name">Name</Label>
-        <Input
-          id="lead-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          maxLength={120}
-          autoComplete="name"
-        />
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="lead-name" className="text-xs">
+            Name
+          </Label>
+          <Input
+            id="lead-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={120}
+            autoComplete="name"
+            className="h-11"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="lead-phone" className="text-xs">
+            Phone
+          </Label>
+          <Input
+            id="lead-phone"
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required
+            maxLength={40}
+            autoComplete="tel"
+            placeholder="+351…"
+            className="h-11"
+          />
+        </div>
+      </div>
+
+      {/* Best time chips */}
+      <div className="space-y-2">
+        <p className="text-xs text-muted-foreground">Best time to call (optional)</p>
+        <div className="flex flex-wrap gap-2">
+          {TIME_WINDOWS.map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => setTimeWindow(timeWindow === w ? "" : w)}
+              className={`h-8 px-3.5 rounded-full text-xs font-medium border transition-colors ${
+                timeWindow === w
+                  ? "bg-foreground text-background border-foreground"
+                  : "border-hairline hover:bg-secondary"
+              }`}
+            >
+              {w}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="lead-phone">Phone</Label>
-        <Input
-          id="lead-phone"
-          type="tel"
-          inputMode="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          required
-          maxLength={40}
-          autoComplete="tel"
-          placeholder="+351 ..."
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="lead-window">Preferred time (optional)</Label>
-        <Input
-          id="lead-window"
-          value={window_}
-          onChange={(e) => setWindow(e.target.value)}
-          maxLength={120}
-          placeholder="e.g. Weekdays after 6pm"
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="lead-message">Message (optional)</Label>
+        <Label htmlFor="lead-message" className="text-xs">
+          Message (optional)
+        </Label>
         <Textarea
           id="lead-message"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           maxLength={2000}
-          rows={3}
+          rows={2}
+          placeholder="Anything specific you'd like to mention…"
+          className="resize-none"
         />
       </div>
 
@@ -176,8 +205,8 @@ export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props)
         disabled={submitting}
         className="w-full h-12 rounded-xl bg-foreground text-background flex items-center justify-center gap-2 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
       >
-        {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        {submitting ? "Sending..." : "Send"}
+        {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}
+        {submitting ? "Sending…" : "Request callback"}
       </button>
     </form>
   );
