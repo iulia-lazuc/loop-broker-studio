@@ -133,14 +133,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    console.log(
-      "notify-broker-lead: using RESEND key prefix=",
-      RESEND_API_KEY.slice(0, 6),
-      "length=",
-      RESEND_API_KEY.length,
-      "from=",
-      FROM_ADDRESS,
-    );
+
 
 
 
