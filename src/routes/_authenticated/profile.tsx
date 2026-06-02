@@ -288,6 +288,32 @@ function ProfilePage() {
           </div>
         </div>
 
+        <div className="pt-2">
+          <h2 className="text-sm font-medium mb-1">Contact methods</h2>
+          <p className="text-xs text-muted-foreground mb-3">Which contact options appear on your public landing page.</p>
+          <div className="divide-y divide-hairline border-t border-b border-hairline">
+            <ToggleRow
+              label="WhatsApp"
+              hint="Opens a WhatsApp chat with you."
+              checked={enableWhatsapp}
+              onChange={setEnableWhatsapp}
+            />
+            <ToggleRow
+              label="Call"
+              hint="One-tap dial to your phone number."
+              checked={enableCall}
+              onChange={setEnableCall}
+            />
+            <ToggleRow
+              label="Appointment (callback request)"
+              hint="Visitor leaves name, phone and a preferred time window — you call back."
+              checked={enableAppointment}
+              onChange={setEnableAppointment}
+            />
+          </div>
+        </div>
+
+
         <div className="space-y-2 pt-2">
           <Label>Public URL</Label>
           <div className="flex items-center gap-2">
