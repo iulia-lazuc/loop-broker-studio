@@ -136,7 +136,7 @@ function ListingDetail() {
           )}
 
           <div className="pt-8 border-t border-hairline">
-            <BrokerCTAs brokerId={profile.id} phone={profile.phone} listingId={listing.id} context={listing.title} />
+            <BrokerCTAs brokerSlug={profile.slug} phone={profile.phone} listingId={listing.id} context={listing.title} />
           </div>
         </div>
       </main>

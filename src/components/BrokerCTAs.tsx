@@ -2,13 +2,13 @@ import { MessageCircle, Phone } from "lucide-react";
 import { LeadForm } from "@/components/LeadForm";
 
 type Props = {
-  brokerId: string;
+  brokerSlug: string;
   phone?: string | null;
   listingId?: string | null;
-  context?: string; // e.g., listing title for prefilled WhatsApp message
+  context?: string;
 };
 
-export function BrokerCTAs({ brokerId, phone, listingId, context }: Props) {
+export function BrokerCTAs({ brokerSlug, phone, listingId, context }: Props) {
   const cleanPhone = phone?.replace(/[^\d]/g, "") || "";
   const waLink = cleanPhone
     ? `https://wa.me/${cleanPhone}${context ? `?text=${encodeURIComponent(`Hi! I'm interested in: ${context}`)}` : ""}`
@@ -49,7 +49,7 @@ export function BrokerCTAs({ brokerId, phone, listingId, context }: Props) {
       </div>
 
       <LeadForm
-        brokerId={brokerId}
+        brokerSlug={brokerSlug}
         brokerPhone={phone}
         listingId={listingId ?? null}
         context={context}

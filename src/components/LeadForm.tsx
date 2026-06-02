@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
 import { captureAttribution } from "@/lib/attribution";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,13 +15,13 @@ const schema = z.object({
 });
 
 type Props = {
-  brokerId: string;
+  brokerSlug: string;
   brokerPhone?: string | null;
   listingId?: string | null;
   context?: string; // listing title for WhatsApp handoff
 };
 
-export function LeadForm({ brokerId, brokerPhone, listingId, context }: Props) {
+export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [window_, setWindow] = useState("");
@@ -54,19 +53,28 @@ export function LeadForm({ brokerId, brokerPhone, listingId, context }: Props) {
     setSubmitting(true);
     try {
       const attribution = captureAttribution();
-      const { error: insErr } = await (supabase.from("leads" as never) as any).insert({
-        broker_id: brokerId,
-        listing_id: listingId ?? null,
-        name: parsed.data.name,
-        phone: parsed.data.phone,
-        preferred_window: parsed.data.preferred_window ?? null,
-        message: parsed.data.message ?? null,
-        ...attribution,
+      const res = await fetch("/api/public/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: brokerSlug,
+          listing_id: listingId ?? null,
+          name: parsed.data.name,
+          phone: parsed.data.phone,
+          preferred_window: parsed.data.preferred_window ?? null,
+          message: parsed.data.message ?? null,
+          source: attribution.utm_source ?? "direct",
+          ...attribution,
+        }),
       });
-      if (insErr) throw insErr;
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body?.ok) {
+        throw new Error(body?.error ?? "Could not send. Please try again.");
+      }
       setDone(true);
-    } catch (err: any) {
-      setError(err?.message ?? "Could not send. Please try again.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not send. Please try again.";
+      setError(msg);
     } finally {
       setSubmitting(false);
     }
