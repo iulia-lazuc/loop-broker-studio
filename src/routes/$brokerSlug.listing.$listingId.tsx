@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEUR } from "@/lib/image-utils";
@@ -6,7 +7,7 @@ import { isReservedSlug } from "@/lib/slug";
 import { phoneDisplay, phoneForWa } from "@/lib/phone";
 import { MapPin, ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import { PhotoGallery } from "@/components/PhotoGallery";
-import { BrokerCTAs } from "@/components/BrokerCTAs";
+import { ContactCapture, type ContactCaptureHandle } from "@/components/ContactCapture";
 
 export const Route = createFileRoute("/$brokerSlug/listing/$listingId")({
   component: ListingDetail,
@@ -45,6 +46,7 @@ type Listing = {
 
 function ListingDetail() {
   const { brokerSlug, listingId } = Route.useParams();
+  const captureRef = useRef<ContactCaptureHandle>(null);
 
   const { data: profile, isLoading: pl } = useQuery({
     queryKey: ["public-profile-min", brokerSlug],
@@ -106,38 +108,48 @@ function ListingDetail() {
   // Sticky bar: respect show_contact_cta + individual toggles
   const digits = phoneForWa(profile.phone);
   const showCTAs = listing.show_contact_cta;
-  const stickyWaLink =
-    showCTAs && profile.enable_whatsapp && digits
-      ? `https://wa.me/${digits}?text=${encodeURIComponent(`Hi! I'm interested in: ${listing.title}`)}`
-      : null;
-  const stickyTelLink =
-    showCTAs && profile.enable_call && digits ? `tel:${phoneDisplay(profile.phone)}` : null;
-  const showStickyBar = !!(stickyWaLink || stickyTelLink);
+  const stickyShowWa = showCTAs && profile.enable_whatsapp && !!digits;
+  const stickyShowCall = showCTAs && profile.enable_call && !!digits;
+  const showStickyBar = stickyShowWa || stickyShowCall;
+
+  function scrollToContact() {
+    document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function onStickyWhatsApp() {
+    const handled = await captureRef.current?.triggerWhatsApp();
+    if (!handled) scrollToContact();
+  }
+
+  async function onStickyCall() {
+    const handled = await captureRef.current?.triggerCall();
+    if (!handled) scrollToContact();
+  }
 
   return (
     <div className={`min-h-screen bg-background ${showStickyBar ? "pb-28" : "pb-12"}`}>
       {/* ── Sticky mobile CTA bar ── */}
       {showStickyBar && (
         <div className="fixed bottom-0 inset-x-0 z-40 bg-background/95 backdrop-blur-sm border-t border-hairline px-4 py-3 flex gap-2.5 safe-bottom sm:hidden">
-          {stickyWaLink && (
-            <a
-              href={stickyWaLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 h-12 rounded-xl bg-foreground text-background flex items-center justify-center gap-2 text-sm font-medium transition-opacity hover:opacity-90"
+          {stickyShowWa && (
+            <button
+              type="button"
+              onClick={onStickyWhatsApp}
+              className="flex-1 h-12 rounded-xl bg-foreground text-background flex items-center justify-center gap-2 text-sm font-medium hover:opacity-90 transition-opacity"
             >
               <MessageCircle className="h-4 w-4" />
               WhatsApp
-            </a>
+            </button>
           )}
-          {stickyTelLink && (
-            <a
-              href={stickyTelLink}
-              className="flex-1 h-12 rounded-xl bg-foreground text-background flex items-center justify-center gap-2 text-sm font-medium hover:opacity-90 transition-opacity"
+          {stickyShowCall && (
+            <button
+              type="button"
+              onClick={onStickyCall}
+              className="flex-1 h-12 rounded-xl border border-foreground/20 text-foreground flex items-center justify-center gap-2 text-sm font-medium hover:bg-secondary transition-colors"
             >
               <Phone className="h-4 w-4" />
               Call
-            </a>
+            </button>
           )}
         </div>
       )}
@@ -175,7 +187,6 @@ function ListingDetail() {
 
       {/* ── Listing content ── */}
       <main className="mx-auto max-w-3xl px-5 pt-6 space-y-8">
-        {/* Title + price + location */}
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
             {listing.title}
@@ -191,7 +202,6 @@ function ListingDetail() {
           )}
         </div>
 
-        {/* Description */}
         {listing.description && (
           <div className="border-t border-hairline pt-8">
             <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/80">
@@ -200,18 +210,17 @@ function ListingDetail() {
           </div>
         )}
 
-        {/* CTAs — only if show_contact_cta */}
         {showCTAs && (
-          <div className="border-t border-hairline pt-8">
-            <BrokerCTAs
+          <div id="contact" className="border-t border-hairline pt-8">
+            <ContactCapture
+              ref={captureRef}
               brokerSlug={profile.slug}
-              phone={profile.phone}
+              brokerPhone={profile.phone}
               listingId={listing.id}
-              context={listing.title}
+              listingTitle={listing.title}
               enableWhatsapp={profile.enable_whatsapp}
               enableCall={profile.enable_call}
               enableAppointment={profile.enable_appointment}
-              showCall={false}
             />
           </div>
         )}

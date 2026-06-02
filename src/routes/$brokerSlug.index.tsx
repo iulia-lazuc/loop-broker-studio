@@ -18,7 +18,7 @@ import {
   Globe,
   Music2,
 } from "lucide-react";
-import { BrokerCTAs } from "@/components/BrokerCTAs";
+import { ContactCapture } from "@/components/ContactCapture";
 
 export const Route = createFileRoute("/$brokerSlug/")({
   component: BrokerLanding,
@@ -497,11 +497,11 @@ function ContactSection({ profile }: { profile: Profile }) {
             )}
           </div>
 
-          {/* Right: CTAs + form */}
+          {/* Right: capture-first contact form */}
           <div>
-            <BrokerCTAs
+            <ContactCapture
               brokerSlug={profile.slug}
-              phone={profile.phone}
+              brokerPhone={profile.phone}
               enableWhatsapp={profile.enable_whatsapp}
               enableCall={profile.enable_call}
               enableAppointment={profile.enable_appointment}
