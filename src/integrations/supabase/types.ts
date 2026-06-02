@@ -56,6 +56,39 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          brand_name: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          logo_url: string | null
+          phone: string | null
+          slug: string | null
+          updated_at: string
+        }
+        Insert: {
+          brand_name?: string | null
+          created_at?: string
+          full_name?: string | null
+          id: string
+          logo_url?: string | null
+          phone?: string | null
+          slug?: string | null
+          updated_at?: string
+        }
+        Update: {
+          brand_name?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          logo_url?: string | null
+          phone?: string | null
+          slug?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
