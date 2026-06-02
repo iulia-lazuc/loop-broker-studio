@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { supabaseAdmin } from '@/integrations/supabase/client.server'
+import { supabase } from '@/integrations/supabase/client'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -51,7 +51,7 @@ export const Route = createFileRoute('/api/public/leads')({
         const data = parsed.data
 
         // Resolve broker_id from slug
-        const { data: profile, error: pErr } = await supabaseAdmin
+        const { data: profile, error: pErr } = await supabase
           .from('profiles')
           .select('id')
           .eq('slug', data.slug)
@@ -61,7 +61,7 @@ export const Route = createFileRoute('/api/public/leads')({
 
         // Validate listing belongs to this broker (if provided)
         if (data.listing_id) {
-          const { data: listing, error: lErr } = await supabaseAdmin
+          const { data: listing, error: lErr } = await supabase
             .from('listings')
             .select('id,broker_id,status')
             .eq('id', data.listing_id)
@@ -74,7 +74,7 @@ export const Route = createFileRoute('/api/public/leads')({
 
         const source = (data.source ?? data.utm_source ?? 'direct').slice(0, 60)
 
-        const { data: inserted, error: insErr } = await supabaseAdmin
+        const { data: inserted, error: insErr } = await supabase
           .from('leads')
           .insert({
             broker_id: profile.id,
@@ -96,7 +96,7 @@ export const Route = createFileRoute('/api/public/leads')({
           .select('id')
           .single()
 
-        if (insErr) return json({ ok: false, error: 'Could not save lead' }, 500)
+        if (insErr) return json({ ok: false, error: insErr.message ?? 'Could not save lead' }, 500)
         return json({ ok: true, id: inserted.id }, 201)
       },
     },
