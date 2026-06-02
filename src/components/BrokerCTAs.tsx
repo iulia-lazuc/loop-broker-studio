@@ -1,11 +1,14 @@
-import { MessageCircle, Phone, Mail } from "lucide-react";
+import { MessageCircle, Phone } from "lucide-react";
+import { LeadForm } from "@/components/LeadForm";
 
 type Props = {
+  brokerId: string;
   phone?: string | null;
+  listingId?: string | null;
   context?: string; // e.g., listing title for prefilled WhatsApp message
 };
 
-export function BrokerCTAs({ phone, context }: Props) {
+export function BrokerCTAs({ brokerId, phone, listingId, context }: Props) {
   const cleanPhone = phone?.replace(/[^\d]/g, "") || "";
   const waLink = cleanPhone
     ? `https://wa.me/${cleanPhone}${context ? `?text=${encodeURIComponent(`Hi! I'm interested in: ${context}`)}` : ""}`
@@ -13,7 +16,7 @@ export function BrokerCTAs({ phone, context }: Props) {
   const telLink = cleanPhone ? `tel:+${cleanPhone}` : null;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         {waLink ? (
           <a
@@ -45,16 +48,12 @@ export function BrokerCTAs({ phone, context }: Props) {
         )}
       </div>
 
-      {/* Express interest placeholder (lead form coming next) */}
-      <div className="rounded-xl border border-dashed border-hairline p-4 flex items-start gap-3">
-        <Mail className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" />
-        <div className="min-w-0">
-          <p className="text-sm font-medium">Express interest</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Lead form coming soon. For now, use WhatsApp or call.
-          </p>
-        </div>
-      </div>
+      <LeadForm
+        brokerId={brokerId}
+        brokerPhone={phone}
+        listingId={listingId ?? null}
+        context={context}
+      />
     </div>
   );
 }

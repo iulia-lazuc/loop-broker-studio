@@ -14,6 +14,71 @@ export type Database = {
   }
   public: {
     Tables: {
+      leads: {
+        Row: {
+          broker_id: string
+          created_at: string
+          id: string
+          landing_path: string | null
+          listing_id: string | null
+          message: string | null
+          name: string
+          phone: string
+          preferred_window: string | null
+          referrer: string | null
+          user_agent: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        Insert: {
+          broker_id: string
+          created_at?: string
+          id?: string
+          landing_path?: string | null
+          listing_id?: string | null
+          message?: string | null
+          name: string
+          phone: string
+          preferred_window?: string | null
+          referrer?: string | null
+          user_agent?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          broker_id?: string
+          created_at?: string
+          id?: string
+          landing_path?: string | null
+          listing_id?: string | null
+          message?: string | null
+          name?: string
+          phone?: string
+          preferred_window?: string | null
+          referrer?: string | null
+          user_agent?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listings: {
         Row: {
           broker_id: string
