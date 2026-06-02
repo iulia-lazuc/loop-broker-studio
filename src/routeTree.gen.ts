@@ -18,6 +18,7 @@ import { Route as BrokerSlugIndexRouteImport } from './routes/$brokerSlug.index'
 import { Route as ApiCreateBrokerRouteImport } from './routes/api/create-broker'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as ApiPublicLeadsRouteImport } from './routes/api/public/leads'
 import { Route as AuthenticatedListingsNewRouteImport } from './routes/_authenticated/listings.new'
 import { Route as BrokerSlugListingListingIdRouteImport } from './routes/$brokerSlug.listing.$listingId'
 import { Route as AuthenticatedListingsIdEditRouteImport } from './routes/_authenticated/listings.$id.edit'
@@ -66,6 +67,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const ApiPublicLeadsRoute = ApiPublicLeadsRouteImport.update({
+  id: '/api/public/leads',
+  path: '/api/public/leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedListingsNewRoute =
   AuthenticatedListingsNewRouteImport.update({
     id: '/listings/new',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/$brokerSlug/': typeof BrokerSlugIndexRoute
   '/$brokerSlug/listing/$listingId': typeof BrokerSlugListingListingIdRoute
   '/listings/new': typeof AuthenticatedListingsNewRoute
+  '/api/public/leads': typeof ApiPublicLeadsRoute
   '/listings/$id/edit': typeof AuthenticatedListingsIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/$brokerSlug': typeof BrokerSlugIndexRoute
   '/$brokerSlug/listing/$listingId': typeof BrokerSlugListingListingIdRoute
   '/listings/new': typeof AuthenticatedListingsNewRoute
+  '/api/public/leads': typeof ApiPublicLeadsRoute
   '/listings/$id/edit': typeof AuthenticatedListingsIdEditRoute
 }
 export interface FileRoutesById {
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/$brokerSlug/': typeof BrokerSlugIndexRoute
   '/$brokerSlug/listing/$listingId': typeof BrokerSlugListingListingIdRoute
   '/_authenticated/listings/new': typeof AuthenticatedListingsNewRoute
+  '/api/public/leads': typeof ApiPublicLeadsRoute
   '/_authenticated/listings/$id/edit': typeof AuthenticatedListingsIdEditRoute
 }
 export interface FileRouteTypes {
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/$brokerSlug/'
     | '/$brokerSlug/listing/$listingId'
     | '/listings/new'
+    | '/api/public/leads'
     | '/listings/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/$brokerSlug'
     | '/$brokerSlug/listing/$listingId'
     | '/listings/new'
+    | '/api/public/leads'
     | '/listings/$id/edit'
   id:
     | '__root__'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/$brokerSlug/'
     | '/$brokerSlug/listing/$listingId'
     | '/_authenticated/listings/new'
+    | '/api/public/leads'
     | '/_authenticated/listings/$id/edit'
   fileRoutesById: FileRoutesById
 }
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   ApiCreateBrokerRoute: typeof ApiCreateBrokerRoute
   BrokerSlugIndexRoute: typeof BrokerSlugIndexRoute
   BrokerSlugListingListingIdRoute: typeof BrokerSlugListingListingIdRoute
+  ApiPublicLeadsRoute: typeof ApiPublicLeadsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -245,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/api/public/leads': {
+      id: '/api/public/leads'
+      path: '/api/public/leads'
+      fullPath: '/api/public/leads'
+      preLoaderRoute: typeof ApiPublicLeadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/listings/new': {
       id: '/_authenticated/listings/new'
       path: '/listings/new'
@@ -296,7 +316,18 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCreateBrokerRoute: ApiCreateBrokerRoute,
   BrokerSlugIndexRoute: BrokerSlugIndexRoute,
   BrokerSlugListingListingIdRoute: BrokerSlugListingListingIdRoute,
+  ApiPublicLeadsRoute: ApiPublicLeadsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
