@@ -1,1 +1,4 @@
 project_id = "rnqpktbkcxoembvlglgy"
+
+[functions.notify-broker-lead]
+verify_jwt = false
