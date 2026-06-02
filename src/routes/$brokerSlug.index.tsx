@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEUR } from "@/lib/image-utils";
 import { isReservedSlug } from "@/lib/slug";
+import { phoneDisplay } from "@/lib/phone";
 import { ImageIcon, MapPin, Mail, Phone } from "lucide-react";
 import { BrokerCTAs } from "@/components/BrokerCTAs";
 import { SocialLinks } from "@/components/SocialLinks";
@@ -32,7 +33,13 @@ type Profile = {
   linkedin_url: string | null;
   website_url: string | null;
 };
-type Listing = { id: string; title: string; price: number | null; location: string | null; photo_urls: string[] };
+type Listing = {
+  id: string;
+  title: string;
+  price: number | null;
+  location: string | null;
+  photo_urls: string[];
+};
 
 const PROFILE_FIELDS =
   "id,brand_name,full_name,avatar_url,slug,bio,phone,public_email,instagram_url,facebook_url,tiktok_url,linkedin_url,website_url";
@@ -109,15 +116,23 @@ function BrokerLanding() {
         {/* Contact details */}
         {(profile.phone || profile.public_email) && (
           <section className="border-t border-hairline pt-8">
-            <h2 className="text-xs uppercase tracking-wider text-muted-foreground mb-4 text-center">Contact</h2>
+            <h2 className="text-xs uppercase tracking-wider text-muted-foreground mb-4 text-center">
+              Contact
+            </h2>
             <div className="flex flex-col items-center gap-2">
               {profile.phone && (
-                <a href={`tel:+${profile.phone.replace(/[^\d]/g, "")}`} className="flex items-center gap-2 text-sm hover:underline">
-                  <Phone className="h-4 w-4 text-muted-foreground" /> +{profile.phone}
+                <a
+                  href={`tel:${phoneDisplay(profile.phone)}`}
+                  className="flex items-center gap-2 text-sm hover:underline"
+                >
+                  <Phone className="h-4 w-4 text-muted-foreground" /> {phoneDisplay(profile.phone)}
                 </a>
               )}
               {profile.public_email && (
-                <a href={`mailto:${profile.public_email}`} className="flex items-center gap-2 text-sm hover:underline">
+                <a
+                  href={`mailto:${profile.public_email}`}
+                  className="flex items-center gap-2 text-sm hover:underline"
+                >
                   <Mail className="h-4 w-4 text-muted-foreground" /> {profile.public_email}
                 </a>
               )}
@@ -168,7 +183,11 @@ function BrokerLanding() {
                   >
                     <div className="aspect-[4/3] bg-secondary overflow-hidden">
                       {l.photo_urls?.[0] ? (
-                        <img src={l.photo_urls[0]} alt={l.title} className="h-full w-full object-cover" />
+                        <img
+                          src={l.photo_urls[0]}
+                          alt={l.title}
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
                         <div className="h-full w-full flex items-center justify-center">
                           <ImageIcon className="h-6 w-6 text-muted-foreground" />
@@ -180,7 +199,8 @@ function BrokerLanding() {
                       <p className="text-sm mt-1">{formatEUR(l.price)}</p>
                       {l.location && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1 truncate">
-                          <MapPin className="h-3 w-3 flex-shrink-0" />{l.location}
+                          <MapPin className="h-3 w-3 flex-shrink-0" />
+                          {l.location}
                         </p>
                       )}
                     </div>
@@ -202,7 +222,9 @@ function SkeletonPage() {
         <div className="h-24 w-24 rounded-full bg-secondary animate-pulse" />
         <div className="h-8 w-48 bg-secondary rounded mt-5 animate-pulse" />
         <div className="mt-12 w-full grid gap-4 sm:grid-cols-2">
-          {[0, 1, 2, 3].map((i) => <div key={i} className="h-64 rounded-xl bg-secondary animate-pulse" />)}
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-64 rounded-xl bg-secondary animate-pulse" />
+          ))}
         </div>
       </div>
     </div>
@@ -212,7 +234,9 @@ function SkeletonPage() {
 function SkeletonGrid() {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {[0, 1, 2, 3].map((i) => <div key={i} className="h-64 rounded-xl bg-secondary animate-pulse" />)}
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="h-64 rounded-xl bg-secondary animate-pulse" />
+      ))}
     </div>
   );
 }
@@ -222,9 +246,7 @@ function BrokerNotFound() {
     <div className="min-h-screen flex items-center justify-center px-5">
       <div className="text-center max-w-md">
         <h1 className="text-2xl font-semibold tracking-tight">Broker not found</h1>
-        <p className="text-sm text-muted-foreground mt-2">
-          This page doesn't exist or has moved.
-        </p>
+        <p className="text-sm text-muted-foreground mt-2">This page doesn't exist or has moved.</p>
       </div>
     </div>
   );

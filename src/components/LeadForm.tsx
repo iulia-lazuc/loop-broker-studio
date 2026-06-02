@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import { captureAttribution } from "@/lib/attribution";
+import { phoneForWa } from "@/lib/phone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,7 +9,11 @@ import { MessageCircle, Check, Loader2 } from "lucide-react";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
-  phone: z.string().trim().min(4, "Enter a valid phone").max(40)
+  phone: z
+    .string()
+    .trim()
+    .min(4, "Enter a valid phone")
+    .max(40)
     .regex(/^[\d\s+()\-.]+$/, "Phone can only contain digits and + ( ) - ."),
   preferred_window: z.string().trim().max(120).optional(),
   message: z.string().trim().max(2000).optional(),
@@ -30,7 +35,7 @@ export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props)
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const cleanPhone = brokerPhone?.replace(/[^\d]/g, "") || "";
+  const cleanPhone = phoneForWa(brokerPhone);
   const waText = context
     ? `Hi! I just submitted my details about: ${context}`
     : `Hi! I just submitted my details on your page.`;
@@ -42,7 +47,8 @@ export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props)
     e.preventDefault();
     setError(null);
     const parsed = schema.safeParse({
-      name, phone,
+      name,
+      phone,
       preferred_window: window_ || undefined,
       message: message || undefined,
     });
@@ -88,9 +94,7 @@ export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props)
         </div>
         <div>
           <p className="text-base font-medium">Thanks — your details are in.</p>
-          <p className="text-sm text-muted-foreground mt-1">
-            You'll hear back shortly.
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">You'll hear back shortly.</p>
         </div>
         {waLink && (
           <a
@@ -118,22 +122,51 @@ export function LeadForm({ brokerSlug, brokerPhone, listingId, context }: Props)
 
       <div className="space-y-1.5">
         <Label htmlFor="lead-name">Name</Label>
-        <Input id="lead-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoComplete="name" />
+        <Input
+          id="lead-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          maxLength={120}
+          autoComplete="name"
+        />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="lead-phone">Phone</Label>
-        <Input id="lead-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required maxLength={40} autoComplete="tel" placeholder="+351 ..." />
+        <Input
+          id="lead-phone"
+          type="tel"
+          inputMode="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          required
+          maxLength={40}
+          autoComplete="tel"
+          placeholder="+351 ..."
+        />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="lead-window">Preferred time (optional)</Label>
-        <Input id="lead-window" value={window_} onChange={(e) => setWindow(e.target.value)} maxLength={120} placeholder="e.g. Weekdays after 6pm" />
+        <Input
+          id="lead-window"
+          value={window_}
+          onChange={(e) => setWindow(e.target.value)}
+          maxLength={120}
+          placeholder="e.g. Weekdays after 6pm"
+        />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="lead-message">Message (optional)</Label>
-        <Textarea id="lead-message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000} rows={3} />
+        <Textarea
+          id="lead-message"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={2000}
+          rows={3}
+        />
       </div>
 
       {error && <p className="text-xs text-destructive">{error}</p>}
