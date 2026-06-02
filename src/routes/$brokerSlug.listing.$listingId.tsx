@@ -1,10 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEUR } from "@/lib/image-utils";
 import { isReservedSlug } from "@/lib/slug";
-import { ChevronLeft, ChevronRight, MapPin, ImageIcon, ArrowLeft } from "lucide-react";
+import { MapPin, ArrowLeft } from "lucide-react";
+import { PhotoGallery } from "@/components/PhotoGallery";
+import { BrokerCTAs } from "@/components/BrokerCTAs";
 
 export const Route = createFileRoute("/$brokerSlug/listing/$listingId")({
   component: ListingDetail,
@@ -16,7 +17,15 @@ export const Route = createFileRoute("/$brokerSlug/listing/$listingId")({
   ),
 });
 
-type Profile = { id: string; brand_name: string | null; full_name: string | null; logo_url: string | null; slug: string };
+type Profile = {
+  id: string;
+  brand_name: string | null;
+  full_name: string | null;
+  logo_url: string | null;
+  avatar_url: string | null;
+  slug: string;
+  phone: string | null;
+};
 type Listing = {
   id: string;
   title: string;
@@ -30,14 +39,13 @@ type Listing = {
 
 function ListingDetail() {
   const { brokerSlug, listingId } = Route.useParams();
-  const [photoIdx, setPhotoIdx] = useState(0);
 
   const { data: profile, isLoading: pl } = useQuery({
-    queryKey: ["public-profile", brokerSlug],
+    queryKey: ["public-profile-min", brokerSlug],
     queryFn: async () => {
       if (isReservedSlug(brokerSlug)) throw notFound();
       const { data, error } = await (supabase.from("profiles" as never) as any)
-        .select("id,brand_name,full_name,logo_url,slug")
+        .select("id,brand_name,full_name,logo_url,avatar_url,slug,phone")
         .eq("slug", brokerSlug)
         .maybeSingle();
       if (error) throw error;
@@ -77,9 +85,10 @@ function ListingDetail() {
 
   const photos = listing.photo_urls?.length ? listing.photo_urls : [];
   const displayName = profile.brand_name || profile.full_name || profile.slug;
+  const headshot = profile.avatar_url || profile.logo_url;
 
   return (
-    <div className="min-h-screen bg-background pb-32">
+    <div className="min-h-screen bg-background pb-16">
       <header className="border-b border-hairline">
         <div className="mx-auto max-w-3xl px-5 py-4 flex items-center gap-3">
           <Link
@@ -90,80 +99,46 @@ function ListingDetail() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="flex items-center gap-2 min-w-0">
-            {profile.logo_url && (
+          <Link
+            to="/$brokerSlug"
+            params={{ brokerSlug: profile.slug }}
+            className="flex items-center gap-2 min-w-0 hover:opacity-80"
+          >
+            {headshot && (
               <div className="h-7 w-7 rounded-full bg-secondary overflow-hidden flex-shrink-0">
-                <img src={profile.logo_url} alt="" className="h-full w-full object-cover" />
+                <img src={headshot} alt="" className="h-full w-full object-cover" />
               </div>
             )}
             <span className="text-sm font-medium truncate">{displayName}</span>
-          </div>
+          </Link>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl">
-        <div className="relative bg-secondary aspect-[4/3] sm:aspect-[16/10] overflow-hidden">
-          {photos.length > 0 ? (
-            <>
-              <img
-                src={photos[photoIdx]}
-                alt={listing.title}
-                className="h-full w-full object-cover select-none"
-                draggable={false}
-              />
-              {photos.length > 1 && (
-                <>
-                  <button
-                    onClick={() => setPhotoIdx((i) => (i - 1 + photos.length) % photos.length)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-background/80 backdrop-blur flex items-center justify-center"
-                    aria-label="Previous photo"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => setPhotoIdx((i) => (i + 1) % photos.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-background/80 backdrop-blur flex items-center justify-center"
-                    aria-label="Next photo"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                  <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5">
-                    {photos.map((_, i) => (
-                      <span
-                        key={i}
-                        className={`h-1.5 rounded-full transition-all ${i === photoIdx ? "w-6 bg-foreground" : "w-1.5 bg-foreground/40"}`}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          ) : (
-            <div className="h-full w-full flex items-center justify-center">
-              <ImageIcon className="h-8 w-8 text-muted-foreground" />
-            </div>
-          )}
-        </div>
+        <PhotoGallery photos={photos} alt={listing.title} />
 
-        <div className="px-5 pt-6">
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{listing.title}</h1>
-          <p className="text-xl mt-2">{formatEUR(listing.price)}</p>
-          {listing.location && (
-            <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-2">
-              <MapPin className="h-4 w-4" />{listing.location}
-            </p>
-          )}
+        <div className="px-5 pt-6 space-y-8">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{listing.title}</h1>
+            <p className="text-xl mt-2">{formatEUR(listing.price)}</p>
+            {listing.location && (
+              <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-2">
+                <MapPin className="h-4 w-4" />{listing.location}
+              </p>
+            )}
+          </div>
 
           {listing.description && (
-            <div className="mt-8 pt-8 border-t border-hairline">
+            <div className="pt-8 border-t border-hairline">
               <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/90">
                 {listing.description}
               </p>
             </div>
           )}
 
-          {/* Future contact section placeholder */}
-          <div className="mt-16 h-32" aria-hidden />
+          <div className="pt-8 border-t border-hairline">
+            <BrokerCTAs phone={profile.phone} context={listing.title} />
+          </div>
         </div>
       </main>
     </div>
