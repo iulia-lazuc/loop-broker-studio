@@ -4,13 +4,10 @@ import { supabaseAdmin } from '@/integrations/supabase/client.server'
 export const Route = createFileRoute('/api/create-broker')({
   server: {
     handlers: {
-      POST: async ({ request }) => {
+      GET: async () => {
         try {
-          const body = await request.json()
-          const email = body.email || 'iulia.hamos@gmail.com'
-          
           const { data, error } = await supabaseAdmin.auth.admin.createUser({
-            email,
+            email: 'iulia.hamos@gmail.com',
             email_confirm: true,
             user_metadata: { role: 'broker' }
           })
