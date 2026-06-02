@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
+import { phoneForWa, phoneDisplay } from "@/lib/phone";
 import { Phone, MessageCircle, Inbox, ChevronDown, ChevronUp } from "lucide-react";
 import {
   DropdownMenu,
@@ -52,10 +53,6 @@ function relTime(iso: string) {
   return new Date(iso).toLocaleDateString();
 }
 
-function intlPhone(p: string) {
-  return p.replace(/[^\d]/g, "");
-}
-
 function StatusBadge({ status }: { status: LeadStatus }) {
   const styles: Record<LeadStatus, string> = {
     new: "bg-primary/10 text-primary",
@@ -63,7 +60,9 @@ function StatusBadge({ status }: { status: LeadStatus }) {
     closed: "bg-secondary text-muted-foreground",
   };
   return (
-    <span className={`inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium uppercase tracking-wider ${styles[status]}`}>
+    <span
+      className={`inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium uppercase tracking-wider ${styles[status]}`}
+    >
       {status}
     </span>
   );
@@ -131,8 +130,9 @@ function LeadsPage() {
     onMutate: async ({ id, status }) => {
       await qc.cancelQueries({ queryKey: ["my-leads", user?.id] });
       const prev = qc.getQueryData<Lead[]>(["my-leads", user?.id]);
-      qc.setQueryData<Lead[]>(["my-leads", user?.id], (old) =>
-        old?.map((l) => (l.id === id ? { ...l, status } : l)) ?? [],
+      qc.setQueryData<Lead[]>(
+        ["my-leads", user?.id],
+        (old) => old?.map((l) => (l.id === id ? { ...l, status } : l)) ?? [],
       );
       return { prev };
     },
@@ -163,9 +163,7 @@ function LeadsPage() {
                 key={s.value}
                 onClick={() => setStatusFilter(s.value)}
                 className={`h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                  active
-                    ? "bg-foreground text-background"
-                    : "bg-secondary text-foreground"
+                  active ? "bg-foreground text-background" : "bg-secondary text-foreground"
                 }`}
               >
                 {s.label}
@@ -182,7 +180,9 @@ function LeadsPage() {
             <option value="all">All listings</option>
             <option value="none">General enquiry</option>
             {listings.map((l) => (
-              <option key={l.id} value={l.id}>{l.title}</option>
+              <option key={l.id} value={l.id}>
+                {l.title}
+              </option>
             ))}
           </select>
         )}
@@ -222,11 +222,11 @@ function LeadsPage() {
         <ul className="px-5 space-y-3">
           {filtered.map((lead) => {
             const listingTitle = lead.listing_id
-              ? listingMap.get(lead.listing_id) ?? "Listing"
+              ? (listingMap.get(lead.listing_id) ?? "Listing")
               : "General enquiry";
             const isLong = (lead.message?.length ?? 0) > 140;
             const isExpanded = expanded[lead.id];
-            const phoneIntl = intlPhone(lead.phone);
+            const phoneIntl = phoneForWa(lead.phone);
             const waText = encodeURIComponent(
               lead.listing_id && listingMap.get(lead.listing_id)
                 ? `Hi ${lead.name}, thanks for your interest in "${listingMap.get(lead.listing_id)}".`
@@ -234,10 +234,7 @@ function LeadsPage() {
             );
 
             return (
-              <li
-                key={lead.id}
-                className="rounded-xl border border-hairline p-4 bg-background"
-              >
+              <li key={lead.id} className="rounded-xl border border-hairline p-4 bg-background">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -257,27 +254,25 @@ function LeadsPage() {
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span className="truncate max-w-full">{listingTitle}</span>
                   <span className="uppercase tracking-wider">{lead.source}</span>
-                  {lead.preferred_window && (
-                    <span>Prefers: {lead.preferred_window}</span>
-                  )}
+                  {lead.preferred_window && <span>Prefers: {lead.preferred_window}</span>}
                 </div>
 
                 {lead.message && (
                   <div className="mt-3 text-sm leading-relaxed">
-                    {isLong && !isExpanded
-                      ? `${lead.message.slice(0, 140)}…`
-                      : lead.message}
+                    {isLong && !isExpanded ? `${lead.message.slice(0, 140)}…` : lead.message}
                     {isLong && (
                       <button
-                        onClick={() =>
-                          setExpanded((e) => ({ ...e, [lead.id]: !isExpanded }))
-                        }
+                        onClick={() => setExpanded((e) => ({ ...e, [lead.id]: !isExpanded }))}
                         className="ml-1 text-xs text-primary inline-flex items-center"
                       >
                         {isExpanded ? (
-                          <>Less <ChevronUp className="h-3 w-3" /></>
+                          <>
+                            Less <ChevronUp className="h-3 w-3" />
+                          </>
                         ) : (
-                          <>More <ChevronDown className="h-3 w-3" /></>
+                          <>
+                            More <ChevronDown className="h-3 w-3" />
+                          </>
                         )}
                       </button>
                     )}
@@ -286,7 +281,7 @@ function LeadsPage() {
 
                 <div className="mt-4 flex items-center gap-2">
                   <a
-                    href={`tel:${lead.phone}`}
+                    href={`tel:${phoneDisplay(lead.phone)}`}
                     className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-secondary text-sm font-medium hover:bg-secondary/70 transition-colors"
                   >
                     <Phone className="h-3.5 w-3.5" /> Call
@@ -309,9 +304,7 @@ function LeadsPage() {
                           <DropdownMenuItem
                             key={s}
                             disabled={lead.status === s}
-                            onClick={() =>
-                              updateStatus.mutate({ id: lead.id, status: s })
-                            }
+                            onClick={() => updateStatus.mutate({ id: lead.id, status: s })}
                             className="capitalize"
                           >
                             {s}

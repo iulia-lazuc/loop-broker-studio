@@ -1,4 +1,5 @@
 import { MessageCircle, Phone } from "lucide-react";
+import { phoneForWa, phoneDisplay } from "@/lib/phone";
 import { LeadForm } from "@/components/LeadForm";
 
 type Props = {
@@ -9,11 +10,11 @@ type Props = {
 };
 
 export function BrokerCTAs({ brokerSlug, phone, listingId, context }: Props) {
-  const cleanPhone = phone?.replace(/[^\d]/g, "") || "";
-  const waLink = cleanPhone
-    ? `https://wa.me/${cleanPhone}${context ? `?text=${encodeURIComponent(`Hi! I'm interested in: ${context}`)}` : ""}`
+  const digits = phoneForWa(phone);
+  const waLink = digits
+    ? `https://wa.me/${digits}${context ? `?text=${encodeURIComponent(`Hi! I'm interested in: ${context}`)}` : ""}`
     : null;
-  const telLink = cleanPhone ? `tel:+${cleanPhone}` : null;
+  const telLink = digits ? `tel:${phoneDisplay(phone)}` : null;
 
   return (
     <div className="space-y-4">
@@ -29,7 +30,10 @@ export function BrokerCTAs({ brokerSlug, phone, listingId, context }: Props) {
             WhatsApp
           </a>
         ) : (
-          <button disabled className="h-12 rounded-xl bg-secondary text-muted-foreground flex items-center justify-center gap-2 text-sm font-medium cursor-not-allowed">
+          <button
+            disabled
+            className="h-12 rounded-xl bg-secondary text-muted-foreground flex items-center justify-center gap-2 text-sm font-medium cursor-not-allowed"
+          >
             <MessageCircle className="h-4 w-4" /> WhatsApp
           </button>
         )}
@@ -42,7 +46,10 @@ export function BrokerCTAs({ brokerSlug, phone, listingId, context }: Props) {
             Call
           </a>
         ) : (
-          <button disabled className="h-12 rounded-xl border border-hairline text-muted-foreground flex items-center justify-center gap-2 text-sm font-medium cursor-not-allowed">
+          <button
+            disabled
+            className="h-12 rounded-xl border border-hairline text-muted-foreground flex items-center justify-center gap-2 text-sm font-medium cursor-not-allowed"
+          >
             <Phone className="h-4 w-4" /> Call
           </button>
         )}
