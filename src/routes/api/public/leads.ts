@@ -74,7 +74,7 @@ export const Route = createFileRoute('/api/public/leads')({
 
         const source = (data.source ?? data.utm_source ?? 'direct').slice(0, 60)
 
-        const { data: inserted, error: insErr } = await supabase
+        const { error: insErr } = await supabase
           .from('leads')
           .insert({
             broker_id: profile.id,
@@ -93,11 +93,9 @@ export const Route = createFileRoute('/api/public/leads')({
             landing_path: data.landing_path ?? null,
             user_agent: data.user_agent ?? null,
           })
-          .select('id')
-          .single()
 
         if (insErr) return json({ ok: false, error: insErr.message ?? 'Could not save lead' }, 500)
-        return json({ ok: true, id: inserted.id }, 201)
+        return json({ ok: true }, 201)
       },
     },
   },
