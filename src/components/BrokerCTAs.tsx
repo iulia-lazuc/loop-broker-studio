@@ -10,6 +10,9 @@ type Props = {
   enableWhatsapp?: boolean;
   enableCall?: boolean;
   enableAppointment?: boolean;
+  /** Render the Call button in the inline grid. Default true.
+   *  Set to false on listing detail where Call lives only in the sticky bar. */
+  showCall?: boolean;
 };
 
 export function BrokerCTAs({
@@ -20,6 +23,7 @@ export function BrokerCTAs({
   enableWhatsapp = true,
   enableCall = true,
   enableAppointment = true,
+  showCall = true,
 }: Props) {
   const digits = phoneForWa(phone);
   const waLink =
@@ -28,7 +32,7 @@ export function BrokerCTAs({
           context ? `?text=${encodeURIComponent(`Hi! I'm interested in: ${context}`)}` : ""
         }`
       : null;
-  const telLink = enableCall && digits ? `tel:${phoneDisplay(phone)}` : null;
+  const telLink = enableCall && showCall && digits ? `tel:${phoneDisplay(phone)}` : null;
 
   const hasQuickActions = waLink || telLink;
   const cols = waLink && telLink ? "grid-cols-2" : "grid-cols-1";

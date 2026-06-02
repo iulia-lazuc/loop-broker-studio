@@ -211,6 +211,7 @@ function ListingDetail() {
               enableWhatsapp={profile.enable_whatsapp}
               enableCall={profile.enable_call}
               enableAppointment={profile.enable_appointment}
+              showCall={false}
             />
           </div>
         )}
