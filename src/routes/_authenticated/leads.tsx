@@ -407,6 +407,30 @@ function InboxTab({
   );
 }
 
+// ── Source bucketing ───────────────────────────────────────────────────────
+// Raw source strings are normalised into fixed buckets so the filter bar
+// never shows arbitrary test/utm values.
+
+const SOURCE_BUCKETS = ["all", "whatsapp", "call", "callback", "direct", "other"] as const;
+type SourceBucket = (typeof SOURCE_BUCKETS)[number];
+
+const SOURCE_LABELS: Record<SourceBucket, string> = {
+  all: "All",
+  whatsapp: "WhatsApp",
+  call: "Call",
+  callback: "Callback",
+  direct: "Direct",
+  other: "Other",
+};
+
+function bucketSource(s: string): Exclude<SourceBucket, "all"> {
+  if (s === "whatsapp") return "whatsapp";
+  if (s === "call") return "call";
+  if (s === "callback") return "callback";
+  if (s === "direct" || !s) return "direct";
+  return "other";
+}
+
 // ── All contacts tab ────────────────────────────────────────────────────────
 
 type SortBy = "newest" | "oldest" | "name";
@@ -425,17 +449,11 @@ function ContactsTab({
   onUpdateStatus: (id: string, status: LeadStatus) => void;
 }) {
   const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState<SourceBucket>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | LeadStatus>("all");
   const [listingFilter, setListingFilter] = useState("all");
-  const [sortBy, setSortBy] = useState<SortBy>("newest");
+  const [sortBy, setSortBy] = useState<SortBy>("name");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  // Derive unique sources from current data
-  const sources = useMemo(() => {
-    const set = new Set(leads.map((l) => l.source));
-    return Array.from(set).sort();
-  }, [leads]);
 
   const filtered = useMemo(() => {
     let result = leads;
@@ -444,18 +462,18 @@ function ContactsTab({
       const q = search.trim().toLowerCase();
       result = result.filter((l) => l.name.toLowerCase().includes(q) || l.phone.includes(q));
     }
-    if (sourceFilter !== "all") result = result.filter((l) => l.source === sourceFilter);
+    if (sourceFilter !== "all")
+      result = result.filter((l) => bucketSource(l.source) === sourceFilter);
     if (statusFilter !== "all") result = result.filter((l) => l.status === statusFilter);
     if (listingFilter === "none") result = result.filter((l) => !l.listing_id);
     else if (listingFilter !== "all") result = result.filter((l) => l.listing_id === listingFilter);
 
     if (sortBy === "oldest")
       return [...result].sort((a, b) => a.created_at.localeCompare(b.created_at));
-    if (sortBy === "name") return [...result].sort((a, b) => a.name.localeCompare(b.name));
-    return result; // "newest" is already ordered by the query
+    if (sortBy === "newest") return [...result]; // already newest-first from the query
+    return [...result].sort((a, b) => a.name.localeCompare(b.name)); // "name" default
   }, [leads, search, sourceFilter, statusFilter, listingFilter, sortBy]);
 
-  // Show contact detail when a row is tapped
   const selectedContact = useMemo(
     () => leads.find((l) => l.id === selectedId) ?? null,
     [leads, selectedId],
@@ -478,8 +496,8 @@ function ContactsTab({
 
   return (
     <div className="pb-24">
-      {/* Search */}
-      <div className="px-5 pt-4 pb-3 space-y-3">
+      {/* Filters */}
+      <div className="px-5 pt-4 pb-3 space-y-2.5">
         <input
           type="search"
           value={search}
@@ -488,69 +506,62 @@ function ContactsTab({
           className="h-9 w-full rounded-lg border border-hairline bg-background px-3 text-sm placeholder:text-muted-foreground"
         />
 
-        {/* Source filter pills */}
+        {/* Source pills — normalised buckets only, no raw test values */}
         <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1">
-          {["all", ...sources].map((s) => (
+          {SOURCE_BUCKETS.map((bucket) => (
             <button
-              key={s}
-              onClick={() => setSourceFilter(s)}
-              className={`h-7 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors capitalize ${
-                sourceFilter === s
+              key={bucket}
+              onClick={() => setSourceFilter(bucket)}
+              className={`h-7 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                sourceFilter === bucket
                   ? "bg-foreground text-background"
                   : "bg-secondary text-muted-foreground hover:text-foreground"
               }`}
             >
-              {s === "all" ? "All sources" : s}
+              {SOURCE_LABELS[bucket]}
             </button>
           ))}
         </div>
 
-        {/* Status + consent + sort row */}
-        <div className="flex gap-2 flex-wrap items-center">
-          <div className="flex gap-1.5">
+        {/* Secondary controls: status + listing + sort — compact selects */}
+        <div className="flex gap-2 items-center">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "all" | LeadStatus)}
+            className="h-7 flex-1 rounded-lg border border-hairline bg-background px-2 text-xs"
+          >
             {STATUSES.map((s) => (
-              <button
-                key={s.value}
-                onClick={() => setStatusFilter(s.value)}
-                className={`h-7 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                  statusFilter === s.value
-                    ? "bg-foreground text-background"
-                    : "bg-secondary text-muted-foreground hover:text-foreground"
-                }`}
-              >
+              <option key={s.value} value={s.value}>
                 {s.label}
-              </button>
-            ))}
-          </div>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortBy)}
-            className="ml-auto h-7 rounded-lg border border-hairline bg-background px-2 text-xs"
-          >
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="name">Name A–Z</option>
-          </select>
-        </div>
-
-        {/* Listing filter */}
-        {listings.length > 0 && (
-          <select
-            value={listingFilter}
-            onChange={(e) => setListingFilter(e.target.value)}
-            className="h-9 w-full rounded-lg border border-hairline bg-background px-3 text-sm"
-          >
-            <option value="all">All listings</option>
-            <option value="none">General enquiry</option>
-            {listings.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.title}
               </option>
             ))}
           </select>
-        )}
+          {listings.length > 0 && (
+            <select
+              value={listingFilter}
+              onChange={(e) => setListingFilter(e.target.value)}
+              className="h-7 flex-1 rounded-lg border border-hairline bg-background px-2 text-xs"
+            >
+              <option value="all">All listings</option>
+              <option value="none">General enquiry</option>
+              {listings.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.title}
+                </option>
+              ))}
+            </select>
+          )}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortBy)}
+            className="h-7 rounded-lg border border-hairline bg-background px-2 text-xs"
+          >
+            <option value="name">Name A–Z</option>
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+          </select>
+        </div>
 
-        {/* Count */}
         {!isLoading && (
           <p className="text-xs text-muted-foreground">
             {filtered.length} {filtered.length === 1 ? "contact" : "contacts"}
@@ -558,11 +569,19 @@ function ContactsTab({
         )}
       </div>
 
-      {/* Loading skeletons */}
+      {/* Loading — thin row skeletons matching the actual layout */}
       {isLoading && (
-        <div className="px-5 space-y-2 animate-pulse">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-16 rounded-xl bg-secondary" />
+        <div className="divide-y divide-hairline animate-pulse">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex items-center gap-3 px-5 h-14">
+              <div className="h-9 w-9 rounded-full bg-secondary flex-shrink-0" />
+              <div className="flex-1 space-y-1.5">
+                <div className="h-3.5 w-32 bg-secondary rounded" />
+                <div className="h-3 w-24 bg-secondary rounded" />
+              </div>
+              <div className="h-8 w-8 rounded-full bg-secondary flex-shrink-0" />
+              <div className="h-8 w-8 rounded-full bg-secondary flex-shrink-0" />
+            </div>
           ))}
         </div>
       )}
@@ -584,34 +603,66 @@ function ContactsTab({
         </div>
       )}
 
-      {/* Contact rows */}
+      {/* Contact list — phone-book style, hairline dividers, no cards */}
       {filtered.length > 0 && (
-        <ul className="px-5 space-y-1.5">
+        <ul className="divide-y divide-hairline">
           {filtered.map((lead) => {
-            const listingTitle = lead.listing_id
-              ? (listingMap.get(lead.listing_id) ?? "Listing")
-              : "General enquiry";
+            const digits = phoneForWa(lead.phone);
+            const listingTitle = lead.listing_id ? (listingMap.get(lead.listing_id) ?? null) : null;
+            const waText = encodeURIComponent(
+              listingTitle
+                ? `Hi ${lead.name}, thanks for your interest in "${listingTitle}".`
+                : `Hi ${lead.name}!`,
+            );
+
             return (
-              <li key={lead.id}>
+              <li key={lead.id} className="flex items-center px-5 h-14">
+                {/* Initial avatar */}
+                <div className="h-9 w-9 rounded-full bg-secondary flex items-center justify-center flex-shrink-0 text-sm font-medium text-muted-foreground select-none mr-3">
+                  {lead.name.charAt(0).toUpperCase()}
+                </div>
+
+                {/* Name + phone — tap opens detail */}
                 <button
                   onClick={() => setSelectedId(lead.id)}
-                  className="w-full text-left rounded-xl border border-hairline p-3.5 hover:bg-secondary/40 transition-colors"
+                  className="flex-1 min-w-0 text-left py-1"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-medium truncate">{lead.name}</span>
-                      <StatusBadge status={lead.status} />
-                    </div>
-                    <time className="text-xs text-muted-foreground flex-shrink-0">
-                      {relTime(lead.created_at)}
-                    </time>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-sm font-medium truncate">{lead.name}</span>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full flex-shrink-0 ${
+                        lead.status === "new"
+                          ? "bg-primary"
+                          : lead.status === "contacted"
+                            ? "bg-success"
+                            : "bg-muted-foreground/25"
+                      }`}
+                    />
                   </div>
-                  <div className="flex gap-x-2.5 gap-y-0.5 flex-wrap mt-1 text-xs text-muted-foreground">
-                    <span>{lead.phone}</span>
-                    <span className="uppercase tracking-wider">{lead.source}</span>
-                    <span className="truncate">{listingTitle}</span>
-                  </div>
+                  <p className="text-xs text-muted-foreground truncate mt-0.5">{lead.phone}</p>
                 </button>
+
+                {/* Inline Call — direct action, does NOT open detail */}
+                <a
+                  href={`tel:${phoneDisplay(lead.phone)}`}
+                  className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-secondary transition-colors flex-shrink-0 text-muted-foreground hover:text-foreground"
+                  aria-label={`Call ${lead.name}`}
+                >
+                  <Phone className="h-4 w-4" />
+                </a>
+
+                {/* Inline WhatsApp — direct action, does NOT open detail */}
+                {digits && (
+                  <a
+                    href={`https://wa.me/${digits}?text=${waText}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-secondary transition-colors flex-shrink-0 text-muted-foreground hover:text-foreground"
+                    aria-label={`WhatsApp ${lead.name}`}
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                  </a>
+                )}
               </li>
             );
           })}
