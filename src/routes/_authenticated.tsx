@@ -40,7 +40,9 @@ function AuthLayout() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur border-b border-hairline">
         <div className="mx-auto max-w-2xl px-5 h-14 flex items-center justify-between">
-          <Link to="/dashboard" className="text-base font-semibold tracking-tight">Loop Studio</Link>
+          <Link to="/home" className="text-base font-semibold tracking-tight">
+            Loop Studio
+          </Link>
           <div className="flex items-center gap-1">
             <Button asChild variant="ghost" size="icon" className="h-9 w-9 relative">
               <Link to="/leads" aria-label="Leads">
@@ -53,9 +55,17 @@ function AuthLayout() {
               </Link>
             </Button>
             <Button asChild variant="ghost" size="icon" className="h-9 w-9">
-              <Link to="/profile" aria-label="Profile"><User className="h-4 w-4" /></Link>
+              <Link to="/profile" aria-label="Profile">
+                <User className="h-4 w-4" />
+              </Link>
             </Button>
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={signOut} aria-label="Sign out">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9"
+              onClick={signOut}
+              aria-label="Sign out"
+            >
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
