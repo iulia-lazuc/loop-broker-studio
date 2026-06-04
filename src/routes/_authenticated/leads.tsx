@@ -407,30 +407,6 @@ function InboxTab({
   );
 }
 
-// ── Source bucketing ───────────────────────────────────────────────────────
-// Raw source strings are normalised into fixed buckets so the filter bar
-// never shows arbitrary test/utm values.
-
-const SOURCE_BUCKETS = ["all", "whatsapp", "call", "callback", "direct", "other"] as const;
-type SourceBucket = (typeof SOURCE_BUCKETS)[number];
-
-const SOURCE_LABELS: Record<SourceBucket, string> = {
-  all: "All",
-  whatsapp: "WhatsApp",
-  call: "Call",
-  callback: "Callback",
-  direct: "Direct",
-  other: "Other",
-};
-
-function bucketSource(s: string): Exclude<SourceBucket, "all"> {
-  if (s === "whatsapp") return "whatsapp";
-  if (s === "call") return "call";
-  if (s === "callback") return "callback";
-  if (s === "direct" || !s) return "direct";
-  return "other";
-}
-
 // ── Avatar helpers ─────────────────────────────────────────────────────────
 
 const AVATAR_PALETTE: Array<{ bg: string; fg: string }> = [
@@ -477,7 +453,6 @@ function ContactsTab({
   onUpdateStatus: (id: string, status: LeadStatus) => void;
 }) {
   const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<SourceBucket>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | LeadStatus>("all");
   const [listingFilter, setListingFilter] = useState("all");
   const [sortBy, setSortBy] = useState<SortBy>("name");
@@ -490,8 +465,6 @@ function ContactsTab({
       const q = search.trim().toLowerCase();
       result = result.filter((l) => l.name.toLowerCase().includes(q) || l.phone.includes(q));
     }
-    if (sourceFilter !== "all")
-      result = result.filter((l) => bucketSource(l.source) === sourceFilter);
     if (statusFilter !== "all") result = result.filter((l) => l.status === statusFilter);
     if (listingFilter === "none") result = result.filter((l) => !l.listing_id);
     else if (listingFilter !== "all") result = result.filter((l) => l.listing_id === listingFilter);
@@ -500,7 +473,7 @@ function ContactsTab({
       return [...result].sort((a, b) => a.created_at.localeCompare(b.created_at));
     if (sortBy === "newest") return [...result]; // already newest-first from the query
     return [...result].sort((a, b) => a.name.localeCompare(b.name)); // "name" default
-  }, [leads, search, sourceFilter, statusFilter, listingFilter, sortBy]);
+  }, [leads, search, statusFilter, listingFilter, sortBy]);
 
   const selectedContact = useMemo(
     () => leads.find((l) => l.id === selectedId) ?? null,
@@ -552,36 +525,26 @@ function ContactsTab({
           className="h-9 w-full rounded-lg border border-hairline bg-background px-3 text-sm placeholder:text-muted-foreground"
         />
 
-        {/* Source pills — normalised buckets only, no raw test values */}
+        {/* Row 1: Status pills — identical to Inbox */}
         <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1">
-          {SOURCE_BUCKETS.map((bucket) => (
-            <button
-              key={bucket}
-              onClick={() => setSourceFilter(bucket)}
-              className={`h-7 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                sourceFilter === bucket
-                  ? "bg-foreground text-background"
-                  : "bg-secondary text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {SOURCE_LABELS[bucket]}
-            </button>
-          ))}
+          {STATUSES.map((s) => {
+            const active = statusFilter === s.value;
+            return (
+              <button
+                key={s.value}
+                onClick={() => setStatusFilter(s.value)}
+                className={`h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                  active ? "bg-foreground text-background" : "bg-secondary text-foreground"
+                }`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Secondary controls: status + listing + sort — compact selects */}
+        {/* Row 2: Listing filter + sort */}
         <div className="flex gap-2 items-center">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as "all" | LeadStatus)}
-            className="h-7 flex-1 rounded-lg border border-hairline bg-background px-2 text-xs"
-          >
-            {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
           {listings.length > 0 && (
             <select
               value={listingFilter}
