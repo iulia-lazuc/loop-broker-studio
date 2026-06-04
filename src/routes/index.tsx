@@ -11,7 +11,7 @@ function Index() {
   const navigate = useNavigate();
   useEffect(() => {
     if (loading) return;
-    navigate({ to: session ? "/dashboard" : "/login", replace: true });
+    navigate({ to: session ? "/home" : "/login", replace: true });
   }, [loading, session, navigate]);
   return <div className="min-h-screen bg-background" />;
 }
