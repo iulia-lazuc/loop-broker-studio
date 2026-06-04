@@ -198,7 +198,13 @@ function LeadsPage() {
   );
 }
 
-// ── Inbox tab (existing behaviour, unchanged) ──────────────────────────────
+// ── Inbox tab ──────────────────────────────────────────────────────────────
+
+const INBOX_STATUSES: { value: LeadStatus; label: string }[] = [
+  { value: "new", label: "New" },
+  { value: "contacted", label: "Contacted" },
+  { value: "closed", label: "Closed" },
+];
 
 function InboxTab({
   leads,
@@ -215,13 +221,26 @@ function InboxTab({
   error: Error | null;
   onUpdateStatus: (id: string, status: LeadStatus) => void;
 }) {
-  const [statusFilter, setStatusFilter] = useState<"all" | LeadStatus>("all");
+  // Default to "new" — broker should immediately see unactioned leads
+  const [statusFilter, setStatusFilter] = useState<LeadStatus>("new");
   const [listingFilter, setListingFilter] = useState<string>("all");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  // Prompt shown after tapping Call/WhatsApp on a "new" lead
+  const [pendingContactId, setPendingContactId] = useState<string | null>(null);
+
+  // Counts computed from the full leads array so pills always show total, not filtered
+  const statusCounts = useMemo(
+    () => ({
+      new: leads.filter((l) => l.status === "new").length,
+      contacted: leads.filter((l) => l.status === "contacted").length,
+      closed: leads.filter((l) => l.status === "closed").length,
+    }),
+    [leads],
+  );
 
   const filtered = useMemo(() => {
     return leads.filter((l) => {
-      if (statusFilter !== "all" && l.status !== statusFilter) return false;
+      if (l.status !== statusFilter) return false;
       if (listingFilter !== "all") {
         if (listingFilter === "none" && l.listing_id) return false;
         if (listingFilter !== "none" && l.listing_id !== listingFilter) return false;
@@ -230,11 +249,16 @@ function InboxTab({
     });
   }, [leads, statusFilter, listingFilter]);
 
+  const pendingLead = pendingContactId
+    ? (leads.find((l) => l.id === pendingContactId) ?? null)
+    : null;
+
   return (
     <div className="pb-16">
       <div className="px-5 pt-4 pb-4 space-y-2">
+        {/* Status pills with live counts — no "All" option */}
         <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1">
-          {STATUSES.map((s) => {
+          {INBOX_STATUSES.map((s) => {
             const active = statusFilter === s.value;
             return (
               <button
@@ -244,7 +268,7 @@ function InboxTab({
                   active ? "bg-foreground text-background" : "bg-secondary text-foreground"
                 }`}
               >
-                {s.label}
+                {s.label} {statusCounts[s.value]}
               </button>
             );
           })}
@@ -278,18 +302,31 @@ function InboxTab({
         <div className="px-5 text-sm text-destructive">Couldn't load leads. {error.message}</div>
       )}
 
-      {!isLoading && leads.length > 0 && filtered.length === 0 && (
+      {/* "All caught up" when New filter is empty */}
+      {!isLoading && filtered.length === 0 && statusFilter === "new" && (
         <div className="px-5 py-16 text-center">
           <div className="mx-auto h-14 w-14 rounded-full bg-secondary flex items-center justify-center mb-4">
             <Inbox className="h-6 w-6 text-muted-foreground" />
           </div>
-          <h2 className="text-lg font-medium">No leads match these filters</h2>
+          <h2 className="text-lg font-medium">You're all caught up</h2>
+          <p className="text-sm text-muted-foreground mt-1">No new leads right now.</p>
+        </div>
+      )}
+
+      {/* Generic empty for Contacted / Closed */}
+      {!isLoading && filtered.length === 0 && statusFilter !== "new" && leads.length > 0 && (
+        <div className="px-5 py-16 text-center">
+          <div className="mx-auto h-14 w-14 rounded-full bg-secondary flex items-center justify-center mb-4">
+            <Inbox className="h-6 w-6 text-muted-foreground" />
+          </div>
+          <h2 className="text-lg font-medium capitalize">No {statusFilter} leads</h2>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
-            Try a different status or listing.
+            Try a different filter.
           </p>
         </div>
       )}
 
+      {/* No leads at all */}
       {!isLoading && leads.length === 0 && (
         <div className="px-5 py-16 text-center">
           <div className="mx-auto h-14 w-14 rounded-full bg-secondary flex items-center justify-center mb-4">
@@ -364,16 +401,24 @@ function InboxTab({
                 )}
 
                 <div className="mt-4 flex items-center gap-2">
+                  {/* Call — fires tel: immediately, then prompts if lead is "new" */}
                   <a
                     href={`tel:${phoneDisplay(lead.phone)}`}
+                    onClick={() => {
+                      if (lead.status === "new") setPendingContactId(lead.id);
+                    }}
                     className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-secondary text-sm font-medium hover:bg-secondary/70 transition-colors"
                   >
                     <Phone className="h-3.5 w-3.5" /> Call
                   </a>
+                  {/* WhatsApp — opens wa.me immediately, then prompts if lead is "new" */}
                   <a
                     href={`https://wa.me/${phoneIntl}?text=${waText}`}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() => {
+                      if (lead.status === "new") setPendingContactId(lead.id);
+                    }}
                     className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-secondary text-sm font-medium hover:bg-secondary/70 transition-colors"
                   >
                     <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
@@ -402,6 +447,34 @@ function InboxTab({
             );
           })}
         </ul>
+      )}
+
+      {/* "Mark as contacted?" prompt — appears AFTER Call/WhatsApp fires on a new lead */}
+      {pendingLead && (
+        <div className="fixed bottom-0 inset-x-0 z-50 bg-background border-t border-hairline px-5 py-4 safe-bottom">
+          <div className="max-w-2xl mx-auto">
+            <p className="text-sm font-medium mb-3">
+              Mark <span className="font-semibold">{pendingLead.name}</span> as contacted?
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  onUpdateStatus(pendingContactId!, "contacted");
+                  setPendingContactId(null);
+                }}
+                className="flex-1 h-11 rounded-xl bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity"
+              >
+                Yes, contacted
+              </button>
+              <button
+                onClick={() => setPendingContactId(null)}
+                className="flex-1 h-11 rounded-xl bg-secondary text-sm font-medium hover:bg-secondary/70 transition-colors"
+              >
+                Not yet
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -453,7 +526,6 @@ function ContactsTab({
   onUpdateStatus: (id: string, status: LeadStatus) => void;
 }) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | LeadStatus>("all");
   const [listingFilter, setListingFilter] = useState("all");
   const [sortBy, setSortBy] = useState<SortBy>("name");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -465,7 +537,6 @@ function ContactsTab({
       const q = search.trim().toLowerCase();
       result = result.filter((l) => l.name.toLowerCase().includes(q) || l.phone.includes(q));
     }
-    if (statusFilter !== "all") result = result.filter((l) => l.status === statusFilter);
     if (listingFilter === "none") result = result.filter((l) => !l.listing_id);
     else if (listingFilter !== "all") result = result.filter((l) => l.listing_id === listingFilter);
 
@@ -473,7 +544,7 @@ function ContactsTab({
       return [...result].sort((a, b) => a.created_at.localeCompare(b.created_at));
     if (sortBy === "newest") return [...result]; // already newest-first from the query
     return [...result].sort((a, b) => a.name.localeCompare(b.name)); // "name" default
-  }, [leads, search, statusFilter, listingFilter, sortBy]);
+  }, [leads, search, listingFilter, sortBy]);
 
   const selectedContact = useMemo(
     () => leads.find((l) => l.id === selectedId) ?? null,
@@ -525,25 +596,7 @@ function ContactsTab({
           className="h-9 w-full rounded-lg border border-hairline bg-background px-3 text-sm placeholder:text-muted-foreground"
         />
 
-        {/* Row 1: Status pills — identical to Inbox */}
-        <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1">
-          {STATUSES.map((s) => {
-            const active = statusFilter === s.value;
-            return (
-              <button
-                key={s.value}
-                onClick={() => setStatusFilter(s.value)}
-                className={`h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                  active ? "bg-foreground text-background" : "bg-secondary text-foreground"
-                }`}
-              >
-                {s.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Row 2: Listing filter + sort */}
+        {/* Listing filter + sort — status is the Inbox's job, not here */}
         <div className="flex gap-2 items-center">
           {listings.length > 0 && (
             <select
