@@ -37,6 +37,10 @@ One row per broker. `id` equals `auth.users.id` (no FK to auth schema).
 | `enable_whatsapp`     | bool        | no   | `true`  |                                        |
 | `enable_call`         | bool        | no   | `true`  |                                        |
 | `enable_appointment`  | bool        | no   | `true`  |                                        |
+| `tagline`             | text        | yes  |         | Hero value-proposition line            |
+| `role_title`          | text        | yes  |         | Subtitle, e.g. "Senior Agent, Cluj"    |
+| `office_address`      | text        | yes  |         | Physical office address for footer     |
+| `services`            | jsonb       | no   | `'[]'`  | Array of `{title,description}`, max 4  |
 | `created_at`          | timestamptz | no   | `now()` |                                        |
 | `updated_at`          | timestamptz | no   | `now()` |                                        |
 

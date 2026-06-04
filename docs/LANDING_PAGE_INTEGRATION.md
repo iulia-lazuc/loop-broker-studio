@@ -23,7 +23,13 @@ Resolve the broker by URL slug, then read public profile fields + the broker's a
 
 ### Profile fields (anon-readable)
 
-`id`, `slug`, `full_name`, `brand_name`, `phone`, `public_email`, `bio`, `avatar_url`, `logo_url`, `instagram_url`, `facebook_url`, `tiktok_url`, `linkedin_url`, `website_url`, `enable_whatsapp`, `enable_call`, `enable_appointment`
+`id`, `slug`, `full_name`, `brand_name`, `phone`, `public_email`, `bio`, `avatar_url`, `logo_url`, `instagram_url`, `facebook_url`, `tiktok_url`, `linkedin_url`, `website_url`, `enable_whatsapp`, `enable_call`, `enable_appointment`, `tagline`, `role_title`, `office_address`, `services`
+
+**New persona fields:**
+- `tagline` — hero value-proposition line (text, nullable)
+- `role_title` — subtitle shown under name and in footer, e.g. "Senior Agent, Cluj" (text, nullable)
+- `office_address` — physical office address for display in footer (text, nullable)
+- `services` — array of `{title: string, description: string}` objects, up to 4; defaults to `[]`. Render as a services section; hide the section entirely if the array is empty.
 
 ### Listing fields (anon-readable, only where `status = 'active'`)
 
