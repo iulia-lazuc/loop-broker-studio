@@ -15,7 +15,6 @@ export type Database = {
           id: string;
           landing_path: string | null;
           listing_id: string | null;
-          marketing_consent: boolean;
           message: string | null;
           name: string;
           phone: string;
@@ -36,7 +35,6 @@ export type Database = {
           id?: string;
           landing_path?: string | null;
           listing_id?: string | null;
-          marketing_consent?: boolean;
           message?: string | null;
           name: string;
           phone: string;
@@ -57,7 +55,6 @@ export type Database = {
           id?: string;
           landing_path?: string | null;
           listing_id?: string | null;
-          marketing_consent?: boolean;
           message?: string | null;
           name?: string;
           phone?: string;

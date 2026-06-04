@@ -30,7 +30,6 @@ type Lead = {
   source: string;
   listing_id: string | null;
   created_at: string;
-  marketing_consent: boolean;
 };
 
 type Listing = { id: string; title: string };
@@ -106,9 +105,7 @@ function LeadsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("leads")
-        .select(
-          "id,name,phone,message,preferred_window,status,source,listing_id,created_at,marketing_consent",
-        )
+        .select("id,name,phone,message,preferred_window,status,source,listing_id,created_at")
         .eq("broker_id", user!.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -431,7 +428,6 @@ function ContactsTab({
   const [sourceFilter, setSourceFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | LeadStatus>("all");
   const [listingFilter, setListingFilter] = useState("all");
-  const [consentFilter, setConsentFilter] = useState<"all" | "opted-in">("all");
   const [sortBy, setSortBy] = useState<SortBy>("newest");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -452,18 +448,12 @@ function ContactsTab({
     if (statusFilter !== "all") result = result.filter((l) => l.status === statusFilter);
     if (listingFilter === "none") result = result.filter((l) => !l.listing_id);
     else if (listingFilter !== "all") result = result.filter((l) => l.listing_id === listingFilter);
-    if (consentFilter === "opted-in") result = result.filter((l) => l.marketing_consent);
 
     if (sortBy === "oldest")
       return [...result].sort((a, b) => a.created_at.localeCompare(b.created_at));
     if (sortBy === "name") return [...result].sort((a, b) => a.name.localeCompare(b.name));
     return result; // "newest" is already ordered by the query
-  }, [leads, search, sourceFilter, statusFilter, listingFilter, consentFilter, sortBy]);
-
-  const filteredOptedIn = useMemo(
-    () => filtered.filter((l) => l.marketing_consent).length,
-    [filtered],
-  );
+  }, [leads, search, sourceFilter, statusFilter, listingFilter, sortBy]);
 
   // Show contact detail when a row is tapped
   const selectedContact = useMemo(
@@ -532,16 +522,6 @@ function ContactsTab({
               </button>
             ))}
           </div>
-          <button
-            onClick={() => setConsentFilter((c) => (c === "all" ? "opted-in" : "all"))}
-            className={`h-7 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-              consentFilter === "opted-in"
-                ? "bg-foreground text-background"
-                : "bg-secondary text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Opted-in only
-          </button>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortBy)}
@@ -574,7 +554,6 @@ function ContactsTab({
         {!isLoading && (
           <p className="text-xs text-muted-foreground">
             {filtered.length} {filtered.length === 1 ? "contact" : "contacts"}
-            {filteredOptedIn > 0 && ` · ${filteredOptedIn} opted-in`}
           </p>
         )}
       </div>
@@ -622,9 +601,6 @@ function ContactsTab({
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-medium truncate">{lead.name}</span>
                       <StatusBadge status={lead.status} />
-                      {lead.marketing_consent && (
-                        <span className="text-[10px] text-success font-medium">✓</span>
-                      )}
                     </div>
                     <time className="text-xs text-muted-foreground flex-shrink-0">
                       {relTime(lead.created_at)}
@@ -734,12 +710,6 @@ function ContactDetail({
           <div>
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Listing</p>
             <p className="text-sm font-medium mt-0.5 truncate">{listingTitle}</p>
-          </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Marketing consent
-            </p>
-            <p className="text-sm font-medium mt-0.5">{contact.marketing_consent ? "Yes" : "No"}</p>
           </div>
         </div>
 
