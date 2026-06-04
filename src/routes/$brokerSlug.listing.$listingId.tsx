@@ -10,6 +10,60 @@ import { PhotoGallery } from "@/components/PhotoGallery";
 import { ContactCapture, type ContactCaptureHandle } from "@/components/ContactCapture";
 
 export const Route = createFileRoute("/$brokerSlug/listing/$listingId")({
+  loader: async ({ params }) => {
+    if (isReservedSlug(params.brokerSlug)) return { meta: null };
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: profile } = await (supabase.from("profiles" as never) as any)
+        .select("full_name,brand_name,slug,avatar_url")
+        .eq("slug", params.brokerSlug)
+        .maybeSingle();
+      if (!profile) return { meta: null };
+      const { data: listing } = await supabase
+        .from("listings")
+        .select("title,price,currency,location,photo_urls,description,broker_id")
+        .eq("id", params.listingId)
+        .eq("status", "active")
+        .maybeSingle();
+      if (!listing || listing.broker_id !== profile.id) return { meta: null };
+      return {
+        meta: {
+          profile: profile as { full_name: string | null; brand_name: string | null; slug: string; avatar_url: string | null },
+          listing: listing as { title: string; price: number | null; currency: string; location: string | null; photo_urls: string[]; description: string | null },
+        },
+      };
+    } catch {
+      return { meta: null };
+    }
+  },
+  head: (ctx) => {
+    const m = ctx.loaderData?.meta;
+    if (!m) return {};
+    const brokerName = m.profile.full_name || m.profile.brand_name || "";
+    const title = brokerName ? `${m.listing.title} · ${brokerName}` : m.listing.title;
+    const priceStr =
+      m.listing.price != null
+        ? ` — ${new Intl.NumberFormat("ro-RO", { style: "currency", currency: m.listing.currency || "EUR", maximumFractionDigits: 0 }).format(m.listing.price)}`
+        : "";
+    const description = m.listing.location
+      ? `${m.listing.location}${priceStr}`
+      : m.listing.description?.slice(0, 160) ?? `Property listing${priceStr}`;
+    const image = m.listing.photo_urls?.[0] || m.profile.avatar_url;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "article" },
+        ...(image ? [{ property: "og:image", content: image }] : []),
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        ...(image ? [{ name: "twitter:image", content: image }] : []),
+      ],
+    };
+  },
   component: ListingDetail,
   notFoundComponent: ListingUnavailable,
   errorComponent: ({ error }) => (

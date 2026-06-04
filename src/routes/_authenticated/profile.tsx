@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2, Upload, Plus, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
@@ -25,7 +25,10 @@ const schema = z.object({
   brand_name: z.string().trim().max(200).optional().or(z.literal("")),
   slug: z.string().trim().max(60).optional().or(z.literal("")),
   bio: z.string().trim().max(1000).optional().or(z.literal("")),
+  tagline: z.string().trim().max(200).optional().or(z.literal("")),
+  role_title: z.string().trim().max(200).optional().or(z.literal("")),
   public_email: z.string().trim().max(200).optional().or(z.literal("")),
+  office_address: z.string().trim().max(400).optional().or(z.literal("")),
   instagram_url: z.string().trim().max(300).optional().or(z.literal("")),
   facebook_url: z.string().trim().max(300).optional().or(z.literal("")),
   tiktok_url: z.string().trim().max(300).optional().or(z.literal("")),
@@ -34,6 +37,7 @@ const schema = z.object({
 });
 
 type FormValues = z.infer<typeof schema>;
+type ServiceItem = { title: string; description: string };
 
 function ProfilePage() {
   const { user } = useAuth();
@@ -47,11 +51,14 @@ function ProfilePage() {
   const [enableWhatsapp, setEnableWhatsapp] = useState(true);
   const [enableCall, setEnableCall] = useState(true);
   const [enableAppointment, setEnableAppointment] = useState(true);
+  const [services, setServices] = useState<ServiceItem[]>([]);
 
   const { register, handleSubmit, reset, watch, setValue } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      full_name: "", phone: "", brand_name: "", slug: "", bio: "", public_email: "",
+      full_name: "", phone: "", brand_name: "", slug: "", bio: "",
+      tagline: "", role_title: "",
+      public_email: "", office_address: "",
       instagram_url: "", facebook_url: "", tiktok_url: "", linkedin_url: "", website_url: "",
     },
   });
@@ -63,6 +70,7 @@ function ProfilePage() {
   useEffect(() => {
     if (!user) return;
     (async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data } = await (supabase.from("profiles" as never) as any)
         .select("*")
         .eq("id", user.id)
@@ -74,7 +82,10 @@ function ProfilePage() {
           brand_name: data.brand_name ?? "",
           slug: data.slug ?? "",
           bio: data.bio ?? "",
+          tagline: data.tagline ?? "",
+          role_title: data.role_title ?? "",
           public_email: data.public_email ?? "",
+          office_address: data.office_address ?? "",
           instagram_url: data.instagram_url ?? "",
           facebook_url: data.facebook_url ?? "",
           tiktok_url: data.tiktok_url ?? "",
@@ -85,6 +96,7 @@ function ProfilePage() {
         setEnableWhatsapp(data.enable_whatsapp ?? true);
         setEnableCall(data.enable_call ?? true);
         setEnableAppointment(data.enable_appointment ?? true);
+        setServices(Array.isArray(data.services) ? data.services : []);
       }
       setLoading(false);
     })();
@@ -123,6 +135,7 @@ function ProfilePage() {
         toast.error(`"${finalSlug}" is a reserved word. Please choose another.`);
         return;
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: existing } = await (supabase.from("profiles" as never) as any)
         .select("id")
         .eq("slug", finalSlug)
@@ -139,6 +152,7 @@ function ProfilePage() {
       let newAvatarUrl = avatarUrl;
       if (avatarFile) newAvatarUrl = await uploadImage(avatarFile, "avatar");
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error } = await (supabase.from("profiles" as never) as any).upsert({
         id: user.id,
         full_name: values.full_name || null,
@@ -147,7 +161,10 @@ function ProfilePage() {
         avatar_url: newAvatarUrl,
         slug: finalSlug || null,
         bio: values.bio || null,
+        tagline: values.tagline || null,
+        role_title: values.role_title || null,
         public_email: values.public_email || null,
+        office_address: values.office_address || null,
         instagram_url: values.instagram_url || null,
         facebook_url: values.facebook_url || null,
         tiktok_url: values.tiktok_url || null,
@@ -156,6 +173,8 @@ function ProfilePage() {
         enable_whatsapp: enableWhatsapp,
         enable_call: enableCall,
         enable_appointment: enableAppointment,
+        services: services.map((s) => ({ title: s.title.trim(), description: s.description.trim() }))
+                          .filter((s) => s.title.length > 0),
       });
       if (error) throw error;
       toast.success("Profile saved");
@@ -216,6 +235,24 @@ function ProfilePage() {
           <Textarea {...register("bio")} rows={4} placeholder="A short paragraph about who you are and what you do." />
         </div>
 
+        {/* ── Personal brand ── */}
+        <div className="pt-2">
+          <h2 className="text-sm font-medium mb-3">Personal brand</h2>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Tagline</Label>
+              <Input {...register("tagline")} placeholder="e.g. Helping families find home in Cluj-Napoca" className="h-12" />
+              <p className="text-xs text-muted-foreground">Your value-proposition line — shown below your name in the hero.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Role title</Label>
+              <Input {...register("role_title")} placeholder="e.g. Senior Agent, Cluj" className="h-12" />
+              <p className="text-xs text-muted-foreground">Short subtitle shown under your name and in the footer.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Public contact ── */}
         <div className="pt-2">
           <h2 className="text-sm font-medium mb-3">Public contact</h2>
           <div className="space-y-4">
@@ -228,9 +265,15 @@ function ProfilePage() {
               <Label>Public email</Label>
               <Input {...register("public_email")} type="email" placeholder="hello@example.com" className="h-12" />
             </div>
+            <div className="space-y-2">
+              <Label>Office address</Label>
+              <Input {...register("office_address")} placeholder="Str. Exemplu 12, Cluj-Napoca" className="h-12" />
+              <p className="text-xs text-muted-foreground">Shown in the footer if filled in.</p>
+            </div>
           </div>
         </div>
 
+        {/* ── Social & web ── */}
         <div className="pt-2">
           <h2 className="text-sm font-medium mb-3">Social & web</h2>
           <div className="space-y-4">
@@ -257,6 +300,7 @@ function ProfilePage() {
           </div>
         </div>
 
+        {/* ── Contact methods ── */}
         <div className="pt-2">
           <h2 className="text-sm font-medium mb-1">Contact methods</h2>
           <p className="text-xs text-muted-foreground mb-3">Which contact options appear on your public landing page.</p>
@@ -282,7 +326,75 @@ function ProfilePage() {
           </div>
         </div>
 
+        {/* ── Services ── */}
+        <div className="pt-2">
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-sm font-medium">Services</h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={services.length >= 4}
+              onClick={() => setServices([...services, { title: "", description: "" }])}
+              className="rounded-xl gap-1.5"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add service
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">
+            Up to 4 services shown on your public page. Leave empty to hide the section.
+          </p>
+          {services.length === 0 && (
+            <p className="text-sm text-muted-foreground py-4 border border-dashed border-hairline rounded-xl text-center">
+              No services yet
+            </p>
+          )}
+          <div className="space-y-3">
+            {services.map((svc, i) => (
+              <div key={i} className="rounded-xl border border-hairline p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setServices(services.filter((_, j) => j !== i))}
+                    className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                    aria-label="Remove service"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <Input
+                  value={svc.title}
+                  onChange={(e) => {
+                    const next = [...services];
+                    next[i] = { ...next[i], title: e.target.value };
+                    setServices(next);
+                  }}
+                  placeholder="Service title"
+                  maxLength={100}
+                  className="h-11"
+                />
+                <Textarea
+                  value={svc.description}
+                  onChange={(e) => {
+                    const next = [...services];
+                    next[i] = { ...next[i], description: e.target.value };
+                    setServices(next);
+                  }}
+                  placeholder="Brief description…"
+                  maxLength={300}
+                  rows={2}
+                  className="resize-none"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
 
+        {/* ── Public URL ── */}
         <div className="space-y-2 pt-2">
           <Label>Public URL</Label>
           <div className="flex items-center gap-2">
@@ -330,4 +442,3 @@ function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: st
     </div>
   );
 }
-
