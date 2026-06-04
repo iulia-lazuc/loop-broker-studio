@@ -431,6 +431,34 @@ function bucketSource(s: string): Exclude<SourceBucket, "all"> {
   return "other";
 }
 
+// ── Avatar helpers ─────────────────────────────────────────────────────────
+
+const AVATAR_PALETTE: Array<{ bg: string; fg: string }> = [
+  { bg: "#F5ECD7", fg: "#5C4A2A" }, // warm sand
+  { bg: "#E3EEFF", fg: "#1E3A5F" }, // soft blue
+  { bg: "#E4F0E8", fg: "#1F4A30" }, // sage
+  { bg: "#FDE8EA", fg: "#7C2D35" }, // rose
+  { bg: "#EDE8FE", fg: "#4C2D87" }, // lavender
+  { bg: "#FEF0DC", fg: "#7C4A1A" }, // amber
+  { bg: "#E2F5EF", fg: "#1A4A38" }, // mint
+  { bg: "#FCEAF4", fg: "#7C2D5A" }, // blush
+];
+
+function nameColor(name: string) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) {
+    h = name.charCodeAt(i) + ((h << 5) - h);
+    h |= 0;
+  }
+  return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
+}
+
+function nameInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
+
 // ── All contacts tab ────────────────────────────────────────────────────────
 
 type SortBy = "newest" | "oldest" | "name";
@@ -478,6 +506,24 @@ function ContactsTab({
     () => leads.find((l) => l.id === selectedId) ?? null,
     [leads, selectedId],
   );
+
+  // Group contacts under sticky letter headers — only when sorted A–Z
+  const sections = useMemo(() => {
+    if (sortBy !== "name") return null;
+    const groups = new Map<string, Lead[]>();
+    for (const lead of filtered) {
+      const first = lead.name.trim()[0]?.toUpperCase() ?? "#";
+      const key = /[A-Z]/i.test(first) ? first.toUpperCase() : "#";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(lead);
+    }
+    const keys = Array.from(groups.keys()).sort((a, b) => {
+      if (a === "#") return 1;
+      if (b === "#") return -1;
+      return a.localeCompare(b);
+    });
+    return keys.map((letter) => ({ letter, contacts: groups.get(letter)! }));
+  }, [filtered, sortBy]);
 
   if (selectedContact) {
     return (
@@ -603,71 +649,41 @@ function ContactsTab({
         </div>
       )}
 
-      {/* Contact list — phone-book style, hairline dividers, no cards */}
-      {filtered.length > 0 && (
-        <ul className="divide-y divide-hairline">
-          {filtered.map((lead) => {
-            const digits = phoneForWa(lead.phone);
-            const listingTitle = lead.listing_id ? (listingMap.get(lead.listing_id) ?? null) : null;
-            const waText = encodeURIComponent(
-              listingTitle
-                ? `Hi ${lead.name}, thanks for your interest in "${listingTitle}".`
-                : `Hi ${lead.name}!`,
-            );
-
-            return (
-              <li key={lead.id} className="flex items-center px-5 h-14">
-                {/* Initial avatar */}
-                <div className="h-9 w-9 rounded-full bg-secondary flex items-center justify-center flex-shrink-0 text-sm font-medium text-muted-foreground select-none mr-3">
-                  {lead.name.charAt(0).toUpperCase()}
+      {/* Contact list — sectioned under sticky letters (A–Z) or flat */}
+      {filtered.length > 0 &&
+        (sections ? (
+          <div>
+            {sections.map(({ letter, contacts }) => (
+              <section key={letter}>
+                {/* Sticky letter header sits below the fixed app header (top-14 = 56px) */}
+                <div className="sticky top-14 z-10 bg-background/90 backdrop-blur-sm px-5 py-1.5 border-b border-hairline">
+                  <span className="text-xs font-semibold text-muted-foreground">{letter}</span>
                 </div>
-
-                {/* Name + phone — tap opens detail */}
-                <button
-                  onClick={() => setSelectedId(lead.id)}
-                  className="flex-1 min-w-0 text-left py-1"
-                >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-sm font-medium truncate">{lead.name}</span>
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full flex-shrink-0 ${
-                        lead.status === "new"
-                          ? "bg-primary"
-                          : lead.status === "contacted"
-                            ? "bg-success"
-                            : "bg-muted-foreground/25"
-                      }`}
+                <ul className="divide-y divide-hairline">
+                  {contacts.map((lead) => (
+                    <ContactRow
+                      key={lead.id}
+                      lead={lead}
+                      listingMap={listingMap}
+                      onSelect={setSelectedId}
                     />
-                  </div>
-                  <p className="text-xs text-muted-foreground truncate mt-0.5">{lead.phone}</p>
-                </button>
-
-                {/* Inline Call — direct action, does NOT open detail */}
-                <a
-                  href={`tel:${phoneDisplay(lead.phone)}`}
-                  className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-secondary transition-colors flex-shrink-0 text-muted-foreground hover:text-foreground"
-                  aria-label={`Call ${lead.name}`}
-                >
-                  <Phone className="h-4 w-4" />
-                </a>
-
-                {/* Inline WhatsApp — direct action, does NOT open detail */}
-                {digits && (
-                  <a
-                    href={`https://wa.me/${digits}?text=${waText}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-secondary transition-colors flex-shrink-0 text-muted-foreground hover:text-foreground"
-                    aria-label={`WhatsApp ${lead.name}`}
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                  </a>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <ul className="divide-y divide-hairline">
+            {filtered.map((lead) => (
+              <ContactRow
+                key={lead.id}
+                lead={lead}
+                listingMap={listingMap}
+                onSelect={setSelectedId}
+              />
+            ))}
+          </ul>
+        ))}
 
       {/* Outreach affordance — structure only; sending is a future task */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-hairline px-5 py-3 safe-bottom">
@@ -682,6 +698,74 @@ function ContactsTab({
         </div>
       </div>
     </div>
+  );
+}
+
+// ── Contact row ─────────────────────────────────────────────────────────────
+
+function ContactRow({
+  lead,
+  listingMap,
+  onSelect,
+}: {
+  lead: Lead;
+  listingMap: Map<string, string>;
+  onSelect: (id: string) => void;
+}) {
+  const digits = phoneForWa(lead.phone);
+  const listingTitle = lead.listing_id ? (listingMap.get(lead.listing_id) ?? null) : null;
+  const waText = encodeURIComponent(
+    listingTitle
+      ? `Hi ${lead.name}, thanks for your interest in "${listingTitle}".`
+      : `Hi ${lead.name}!`,
+  );
+  const color = nameColor(lead.name);
+  const initials = nameInitials(lead.name);
+
+  return (
+    <li className="flex items-center px-5 h-14">
+      {/* Colored initials avatar */}
+      <div
+        className="h-9 w-9 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold select-none mr-3"
+        style={{ backgroundColor: color.bg, color: color.fg }}
+      >
+        {initials}
+      </div>
+
+      {/* Name + phone — tap opens ContactDetail */}
+      <button onClick={() => onSelect(lead.id)} className="flex-1 min-w-0 text-left py-1">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-sm font-medium truncate">{lead.name}</span>
+          {/* Dot shown only for "new" leads — one clear meaning */}
+          {lead.status === "new" && (
+            <span className="h-2 w-2 rounded-full bg-primary flex-shrink-0" />
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground truncate mt-0.5">{lead.phone}</p>
+      </button>
+
+      {/* Inline Call — fires tel: directly, does NOT open detail */}
+      <a
+        href={`tel:${phoneDisplay(lead.phone)}`}
+        className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-secondary transition-colors flex-shrink-0 text-muted-foreground hover:text-foreground"
+        aria-label={`Call ${lead.name}`}
+      >
+        <Phone className="h-4 w-4" />
+      </a>
+
+      {/* Inline WhatsApp — fires wa.me directly, does NOT open detail */}
+      {digits && (
+        <a
+          href={`https://wa.me/${digits}?text=${waText}`}
+          target="_blank"
+          rel="noreferrer"
+          className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-secondary transition-colors flex-shrink-0 text-muted-foreground hover:text-foreground"
+          aria-label={`WhatsApp ${lead.name}`}
+        >
+          <MessageCircle className="h-4 w-4" />
+        </a>
+      )}
+    </li>
   );
 }
 
